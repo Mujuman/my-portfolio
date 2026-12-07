@@ -1,13 +1,14 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": "/api"
+    }
+  ],
   "functions": {
-    "api/[...path].js": {
-      "maxDuration": 30
-    },
-    "api/admin/[...path].js": {
+    "api/index.js": {
       "maxDuration": 30
     }
-  },
-  "env": {
-    "NODEJS_HELPERS": "true"
   }
 }
