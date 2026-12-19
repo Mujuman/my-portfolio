@@ -5,15 +5,18 @@ const apiBase = "/api";
 
 menu.addEventListener("click", () => {
   nav.style.right = "0";
+  menu.setAttribute("aria-expanded", "true");
 });
 
 times.addEventListener("click", () => {
   nav.style.right = "-100%";
+  menu.setAttribute("aria-expanded", "false");
 });
 
 nav.querySelectorAll('a[href^="#"]').forEach((anchor) => {
   anchor.addEventListener("click", () => {
     nav.style.right = "-100%";
+    menu.setAttribute("aria-expanded", "false");
   });
 });
 
@@ -86,6 +89,7 @@ function renderProjects(projects) {
     image.src = project.imageUrl;
     image.alt = project.title;
     image.loading = "lazy";
+    image.decoding = "async";
 
     const details = makeElement("div", "pro-link");
     details.append(makeElement("h3", "", project.title));

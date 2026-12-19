@@ -67,37 +67,31 @@ app.use(express.json({ limit: "20kb", type: "application/json" }));
 // CORS headers for cross-origin credential requests
 app.use((req, res, next) => {
   const origin = req.get("origin");
-  const adminOrigins = ["mujahidh-admin.vercel.app", "localhost", "127.0.0.1"];
-  const isAllowedOrigin = origin && adminOrigins.some(allowed => origin.includes(allowed));
-  
-  if (isAllowedOrigin) {
+  if (origin && validOrigin(req)) {
     res.setHeader("Access-Control-Allow-Origin", origin);
+    res.setHeader("Vary", "Origin");
     res.setHeader("Access-Control-Allow-Credentials", "true");
     res.setHeader("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS, PATCH");
     res.setHeader("Access-Control-Allow-Headers", "Content-Type, X-CSRF-Token, Authorization");
     res.setHeader("Access-Control-Max-Age", "86400");
   }
-  
+
   // Always handle OPTIONS requests
   if (req.method === "OPTIONS") {
-    console.log(`CORS preflight: ${req.method} ${req.path} from origin: ${origin}`);
     return res.status(200).end();
   }
-  
-  if (req.method === "DELETE") {
-    console.log(`DELETE request: ${req.path} from origin: ${origin}`);
-  }
-  
+
   next();
 });
 
 let sessionStore;
+let sessionMiddleware;
 
 function isAdminConfigured() {
   if (!process.env.ADMIN_USERNAME || !process.env.SESSION_SECRET ||
-      process.env.SESSION_SECRET.length < 32 ||
-      !passwordHashFormatIsValid(process.env.ADMIN_PASSWORD_HASH) ||
-      !process.env.APP_ORIGINS && !process.env.APP_ORIGIN) {
+    process.env.SESSION_SECRET.length < 32 ||
+    !passwordHashFormatIsValid(process.env.ADMIN_PASSWORD_HASH) ||
+    !process.env.APP_ORIGINS && !process.env.APP_ORIGIN) {
     return false;
   }
   const origins = (process.env.APP_ORIGINS || process.env.APP_ORIGIN)
@@ -132,22 +126,22 @@ const initializeRequest = asyncRoute(async (req, res, next) => {
         ttl: 60 * 60 * 8,
         autoRemove: "native"
       });
-      // Prevent MaxListeners warning
       sessionStore.setMaxListeners(20);
+      sessionMiddleware = session({
+        name: "portfolio.sid",
+        secret: process.env.SESSION_SECRET || "missing-session-secret-configure-before-use",
+        store: sessionStore,
+        resave: false,
+        saveUninitialized: false,
+        cookie: {
+          httpOnly: true,
+          sameSite: "lax",
+          secure: process.env.NODE_ENV === "production" || process.env.VERCEL === "1",
+          maxAge: 8 * 60 * 60 * 1000
+        }
+      });
     }
-    session({
-      name: "portfolio.sid",
-      secret: process.env.SESSION_SECRET || "missing-session-secret-configure-before-use",
-      store: sessionStore,
-      resave: false,
-      saveUninitialized: false,
-      cookie: {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: process.env.NODE_ENV === "production" || process.env.VERCEL === "1",
-        maxAge: 8 * 60 * 60 * 1000
-      }
-    })(req, res, next);
+    sessionMiddleware(req, res, next);
   } catch {
     console.error("Portfolio session initialization failed.");
     return res.status(503).json({ error: "The portfolio service is temporarily unavailable." });
@@ -232,10 +226,10 @@ router.post("/contact", sameOrigin, asyncRoute(async (req, res) => {
 
   const { name, email, phone = "", message } = req.body || {};
   if (typeof name !== "string" || !name.trim() || name.trim().length > 80 ||
-      typeof email !== "string" || email.length > 254 ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
-      typeof phone !== "string" || phone.length > 40 ||
-      typeof message !== "string" || !message.trim() || message.trim().length > 3000) {
+    typeof email !== "string" || email.length > 254 ||
+    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()) ||
+    typeof phone !== "string" || phone.length > 40 ||
+    typeof message !== "string" || !message.trim() || message.trim().length > 3000) {
     return res.status(400).json({ error: "Please complete each field with valid information." });
   }
 
@@ -268,6 +262,7 @@ router.post("/admin/login", asyncRoute(async (req, res) => {
           req.session.regenerate((error) => error ? reject(error) : resolve());
         });
         req.session.admin = true;
+        req.session.username = adminUser.username;
         req.session.csrfToken = randomBytes(32).toString("hex");
         return res.json({ username: adminUser.username, csrfToken: req.session.csrfToken });
       }
@@ -293,16 +288,20 @@ router.post("/admin/login", asyncRoute(async (req, res) => {
     req.session.regenerate((error) => error ? reject(error) : resolve());
   });
   req.session.admin = true;
+  req.session.username = process.env.ADMIN_USERNAME;
   req.session.csrfToken = randomBytes(32).toString("hex");
   res.json({ username: process.env.ADMIN_USERNAME, csrfToken: req.session.csrfToken });
 }));
 
 router.get("/admin/session", requireAdmin, (req, res) => {
-  if (!isAdminConfigured()) {
+  if (!req.session.username && !isAdminConfigured()) {
     return res.status(503).json({ error: "Admin authentication is not configured." });
   }
   res.set("Cache-Control", "no-store");
-  res.json({ username: process.env.ADMIN_USERNAME, csrfToken: req.session.csrfToken });
+  res.json({
+    username: req.session.username || process.env.ADMIN_USERNAME,
+    csrfToken: req.session.csrfToken
+  });
 });
 
 router.post("/admin/logout", requireAdmin, csrf, asyncRoute(async (req, res) => {
@@ -318,7 +317,7 @@ router.post("/admin/logout", requireAdmin, csrf, asyncRoute(async (req, res) => 
 }));
 
 router.get("/admin/portfolio", requireAdmin, asyncRoute(async (req, res) => {
-  if (!isAdminConfigured()) {
+  if (!req.session.username && !isAdminConfigured()) {
     return res.status(503).json({ error: "Admin authentication is not configured." });
   }
   await ensureInitialPortfolio();
@@ -351,7 +350,7 @@ router.put("/admin/profile", requireAdmin, csrf, asyncRoute(async (req, res) => 
   const updated = await Profile.findByIdAndUpdate(
     "owner-profile",
     { $set: profile },
-    { new: true, runValidators: true }
+    { new: true, runValidators: true, upsert: true, setDefaultsOnInsert: true }
   ).lean();
   res.json({ profile: safeProfile(updated) });
 }));
@@ -369,12 +368,13 @@ router.post("/admin/skills", requireAdmin, csrf, asyncRoute(async (req, res) => 
   const normalizedName = typeof name === "string" ? name.trim() : "";
   const parsedPercent = Number(percent);
   const parsedOrder = parseOrder(order);
-  if (!normalizedName || normalizedName.length > 60 || !Number.isInteger(parsedPercent) ||
-      parsedPercent < 0 || parsedPercent > 100 || parsedOrder === null) {
-    return res.status(400).json({ error: "Enter a skill name and a whole-number percentage from 0 to 100." });
+  const slug = createSlug(normalizedName);
+  if (!normalizedName || normalizedName.length > 60 || !slug || !Number.isInteger(parsedPercent) ||
+    parsedPercent < 0 || parsedPercent > 100 || parsedOrder === null) {
+    return res.status(400).json({ error: "Enter a skill name with letters or numbers and a whole-number percentage from 0 to 100." });
   }
   const skill = await Skill.create({
-    _id: createSlug(normalizedName),
+    _id: slug,
     name: normalizedName,
     percent: parsedPercent,
     order: parsedOrder
@@ -389,7 +389,7 @@ router.put("/admin/skills/:id", requireAdmin, csrf, asyncRoute(async (req, res) 
   const parsedPercent = Number(percent);
   const parsedOrder = parseOrder(order);
   if (!normalizedName || normalizedName.length > 60 || !Number.isInteger(parsedPercent) ||
-      parsedPercent < 0 || parsedPercent > 100 || parsedOrder === null) {
+    parsedPercent < 0 || parsedPercent > 100 || parsedOrder === null) {
     return res.status(400).json({ error: "Enter a skill name and a whole-number percentage from 0 to 100." });
   }
   const skill = await Skill.findByIdAndUpdate(skillId, {
@@ -420,7 +420,7 @@ router.post("/admin/projects", requireAdmin, csrf, asyncRoute(async (req, res) =
   if (project.error) {
     return res.status(400).json({ error: project.error });
   }
-  const created = await Project.create({ _id: createSlug(project.title), ...project.value });
+  const created = await Project.create({ _id: createSlug(project.value.title), ...project.value });
   res.status(201).json({ project: { id: created._id, ...created.toObject() } });
 }));
 
@@ -456,9 +456,9 @@ function normalizeProject(body = {}) {
   const order = parseOrder(body.order ?? 0);
 
   if (!title || title.length > 120 || !description || description.length > 1000 ||
-      technologies.length > 300 || !validWebUrl(imageUrl, true) ||
-      (liveUrl && !validWebUrl(liveUrl)) || (sourceUrl && !validWebUrl(sourceUrl)) ||
-      order === null || !createSlug(title)) {
+    technologies.length > 300 || !validWebUrl(imageUrl, true) ||
+    (liveUrl && !validWebUrl(liveUrl)) || (sourceUrl && !validWebUrl(sourceUrl)) ||
+    order === null || !createSlug(title)) {
     return { error: "Check the project title, description, image path, links, and display order." };
   }
   return { value: { title, description, technologies, imageUrl, liveUrl, sourceUrl, order } };
@@ -505,6 +505,10 @@ router.delete("/admin/messages/:id", requireAdmin, csrf, asyncRoute(async (req, 
   }
   res.status(204).end();
 }));
+
+router.use((req, res) => {
+  res.status(404).json({ error: "API endpoint not found." });
+});
 
 async function ensureApiReady(req, res, next) {
   try {

@@ -202,7 +202,10 @@ header {
 
 .menu,
 .times {
+    background: none;
+    border: 0;
     display: none;
+    padding: 0;
 }
 
 .home {
@@ -246,6 +249,7 @@ header {
 
 .home .image img {
     border-radius: inherit;
+    height: auto;
     transition: transform 0.35s ease;
     width: 100%;
 }
@@ -349,7 +353,8 @@ header {
     text-align: center;
 }
 
-.heading h1 {
+.heading h1,
+.heading h2 {
     align-items: center;
     display: flex;
     flex-direction: column;

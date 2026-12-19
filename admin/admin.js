@@ -103,7 +103,7 @@ function renderSkills() {
     actions.className = "item-actions";
     actions.append(
       makeButton("Edit", "", () => editSkill(skill)),
-      makeButton("Delete", "danger", () => deleteItem(`/admin/skills/${encodeURIComponent(skill.id)}`, `Delete ${skill.name}?`))
+      makeButton("Delete", "danger", () => deleteItem(`/admin/skills/${encodeURIComponent(skill.id)}`, `Delete ${skill.name}?`, skill.id))
     );
     item.append(copy, actions);
     list.append(item);
@@ -142,7 +142,7 @@ function renderProjects() {
     actions.className = "item-actions";
     actions.append(
       makeButton("Edit", "", () => editProject(project)),
-      makeButton("Delete", "danger", () => deleteItem(`/admin/projects/${encodeURIComponent(project.id)}`, `Delete ${project.title}?`))
+      makeButton("Delete", "danger", () => deleteItem(`/admin/projects/${encodeURIComponent(project.id)}`, `Delete ${project.title}?`, project.id))
     );
     item.append(copy, actions);
     list.append(item);
@@ -211,12 +211,20 @@ async function loadDashboard() {
   await loadMessages();
 }
 
-async function deleteItem(path, question) {
+async function deleteItem(path, question, deletedId = "") {
   if (!window.confirm(question)) {
     return;
   }
   try {
     await api(path, { method: "DELETE" });
+    if (deletedId) {
+      for (const formId of ["skill-form", "project-form"]) {
+        const form = document.getElementById(formId);
+        if (form.elements.id.value === deletedId) {
+          resetEntityForm(formId);
+        }
+      }
+    }
     await loadDashboard();
     setNotice(dashboardStatus, "Item deleted.", "success");
   } catch (error) {
@@ -290,6 +298,16 @@ document.getElementById("profile-form").addEventListener("submit", async (event)
   }
 });
 
+function resetEntityForm(formId) {
+  const form = document.getElementById(formId);
+  form.reset();
+  form.elements.id.value = "";
+  form.elements.order.value = "0";
+  form.querySelector("[data-cancel]").hidden = true;
+  document.getElementById(formId === "skill-form" ? "skill-save" : "project-save")
+    .textContent = formId === "skill-form" ? "Add skill" : "Add project";
+}
+
 document.getElementById("skill-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   const form = event.currentTarget;
@@ -300,10 +318,7 @@ document.getElementById("skill-form").addEventListener("submit", async (event) =
       method: id ? "PUT" : "POST",
       body: JSON.stringify(skill)
     });
-    form.reset();
-    form.elements.order.value = "0";
-    document.getElementById("skill-save").textContent = "Add skill";
-    form.querySelector('[data-cancel="skill-form"]').hidden = true;
+    resetEntityForm("skill-form");
     await loadDashboard();
     setNotice(dashboardStatus, id ? "Skill updated." : "Skill added.", "success");
   } catch (error) {
@@ -321,10 +336,7 @@ document.getElementById("project-form").addEventListener("submit", async (event)
       method: id ? "PUT" : "POST",
       body: JSON.stringify(project)
     });
-    form.reset();
-    form.elements.order.value = "0";
-    document.getElementById("project-save").textContent = "Add project";
-    form.querySelector('[data-cancel="project-form"]').hidden = true;
+    resetEntityForm("project-form");
     await loadDashboard();
     setNotice(dashboardStatus, id ? "Project updated." : "Project added.", "success");
   } catch (error) {
@@ -333,14 +345,7 @@ document.getElementById("project-form").addEventListener("submit", async (event)
 });
 
 for (const cancel of document.querySelectorAll("[data-cancel]")) {
-  cancel.addEventListener("click", () => {
-    const form = document.getElementById(cancel.dataset.cancel);
-    form.reset();
-    form.elements.order.value = "0";
-    form.querySelector('[data-cancel]').hidden = true;
-    document.getElementById(cancel.dataset.cancel === "skill-form" ? "skill-save" : "project-save")
-      .textContent = cancel.dataset.cancel === "skill-form" ? "Add skill" : "Add project";
-  });
+  cancel.addEventListener("click", () => resetEntityForm(cancel.dataset.cancel));
 }
 
 document.getElementById("refresh-messages").addEventListener("click", async () => {

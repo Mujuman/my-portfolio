@@ -1,0 +1,16 @@
+{
+  "name": "Mujahid Hussen | Full-Stack Web Developer Portfolio",
+  "short_name": "Mujahid.",
+  "description": "Portfolio of Mujahid Hussen, a Full-Stack Web Developer in Ethiopia specializing in React, Node.js, Express.js, and MongoDB.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#f97316",
+  "icons": [
+    {
+      "src": "/images/favicon.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ]
+}
