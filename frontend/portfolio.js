@@ -64,18 +64,18 @@ function renderSkills(skills) {
   skills.forEach((skill) => footerSkills.append(makeElement("p", "", skill.name)));
 }
 
-function makeProjectLink(url, label, icon) {
+function makeProjectLink(url, label, text, icon, className = "pro-btn") {
   if (!url) {
     return null;
   }
-  const link = makeElement("a");
+  const link = makeElement("a", className);
   link.href = url;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
   link.setAttribute("aria-label", label);
   const symbol = makeElement("i", icon);
   symbol.setAttribute("aria-hidden", "true");
-  link.append(symbol);
+  link.append(symbol, document.createTextNode(` ${text}`));
   return link;
 }
 
@@ -85,31 +85,67 @@ function renderProjects(projects) {
 
   projects.forEach((project) => {
     const card = makeElement("article", "pro-card");
+    const media = makeElement("div", "pro-media");
     const image = makeElement("img", "pro-img");
     image.src = project.imageUrl;
     image.alt = project.title;
     image.loading = "lazy";
     image.decoding = "async";
+    media.append(image);
 
     const details = makeElement("div", "pro-link");
     details.append(makeElement("h3", "", project.title));
-    const description = makeElement("p");
-    description.append(document.createTextNode(`${project.description} `));
+
+    const description = makeElement("p", "pro-desc", project.description);
+    details.append(description);
+
+    if (String(project.description || "").length > 135) {
+      const toggle = makeElement("button", "pro-more", "Read more");
+      toggle.type = "button";
+      toggle.setAttribute("aria-expanded", "false");
+      toggle.addEventListener("click", () => {
+        const expanded = description.classList.toggle("is-expanded");
+        toggle.textContent = expanded ? "Show less" : "Read more";
+        toggle.setAttribute("aria-expanded", String(expanded));
+      });
+      details.append(toggle);
+    }
+
     if (project.technologies) {
-      description.append(makeElement("span", "tech", project.technologies));
+      const techList = makeElement("div", "tech-list");
+      project.technologies
+        .split(",")
+        .map((item) => item.trim())
+        .filter(Boolean)
+        .forEach((tech) => techList.append(makeElement("span", "tech-pill", tech)));
+      if (techList.childElementCount) {
+        details.append(techList);
+      }
     }
 
     const links = makeElement("div", "links");
-    const liveLink = makeProjectLink(project.liveUrl, `View ${project.title}`, "fa-solid fa-eye");
-    const sourceLink = makeProjectLink(project.sourceUrl, `${project.title} source code`, "fa-brands fa-github");
+    const liveLink = makeProjectLink(
+      project.liveUrl,
+      `View ${project.title}`,
+      "Live Demo",
+      "fa-solid fa-arrow-up-right-from-square",
+      "pro-btn"
+    );
+    const sourceLink = makeProjectLink(
+      project.sourceUrl,
+      `${project.title} source code`,
+      "Source Code",
+      "fa-brands fa-github",
+      "pro-btn secondary"
+    );
     if (liveLink) {
       links.append(liveLink);
     }
     if (sourceLink) {
       links.append(sourceLink);
     }
-    details.append(description, links);
-    card.append(image, details);
+    details.append(links);
+    card.append(media, details);
     list.append(card);
   });
 }
