@@ -234,14 +234,52 @@
 
     <!-- Google tag (gtag.js) -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-20QJ56G8M3"></script>
-    <script>
+    <div class="cert-modal" id="cert-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+  <div class="cert-modal-backdrop" id="cert-modal-backdrop"></div>
+  <div class="cert-modal-dialog">
+    <div class="cert-modal-header">
+      <div>
+        <h3 id="cert-modal-title">Certificate</h3>
+        <p id="cert-modal-meta"></p>
+      </div>
+      <div class="cert-modal-actions">
+        <a class="cert-btn" id="cert-modal-download" href="#" target="_blank" rel="noopener noreferrer">Open PDF</a>
+        <button class="cert-modal-close" id="cert-modal-close" type="button" aria-label="Close certificate preview">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="cert-modal-body" id="cert-modal-body"></div>
+  </div>
+</div>
+
+<script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
       gtag('js', new Date());
       gtag('config', 'G-20QJ56G8M3');
     </script>
 
-    <script>
+    <div class="cert-modal" id="cert-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+  <div class="cert-modal-backdrop" id="cert-modal-backdrop"></div>
+  <div class="cert-modal-dialog">
+    <div class="cert-modal-header">
+      <div>
+        <h3 id="cert-modal-title">Certificate</h3>
+        <p id="cert-modal-meta"></p>
+      </div>
+      <div class="cert-modal-actions">
+        <a class="cert-btn" id="cert-modal-download" href="#" target="_blank" rel="noopener noreferrer">Open PDF</a>
+        <button class="cert-modal-close" id="cert-modal-close" type="button" aria-label="Close certificate preview">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="cert-modal-body" id="cert-modal-body"></div>
+  </div>
+</div>
+
+<script>
       try {
         if (localStorage.getItem("portfolio-theme") === "dark") {
           document.documentElement.dataset.theme = "dark";
@@ -257,7 +295,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     <link rel="stylesheet" href="css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=20261220d">
+    <link rel="stylesheet" href="style.css?v=20261220e">
 </head>
 <body>
 <!-- Header Section -->
@@ -877,6 +915,25 @@
   </div>
 </footer>
 
+<div class="cert-modal" id="cert-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+  <div class="cert-modal-backdrop" id="cert-modal-backdrop"></div>
+  <div class="cert-modal-dialog">
+    <div class="cert-modal-header">
+      <div>
+        <h3 id="cert-modal-title">Certificate</h3>
+        <p id="cert-modal-meta"></p>
+      </div>
+      <div class="cert-modal-actions">
+        <a class="cert-btn" id="cert-modal-download" href="#" target="_blank" rel="noopener noreferrer">Open PDF</a>
+        <button class="cert-modal-close" id="cert-modal-close" type="button" aria-label="Close certificate preview">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="cert-modal-body" id="cert-modal-body"></div>
+  </div>
+</div>
+
 <script>
   let themeToggle = document.getElementById("theme-toggle");
   let themeIcon = themeToggle.querySelector("i");
@@ -904,9 +961,29 @@
   });
 </script>
 <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+<div class="cert-modal" id="cert-modal" hidden role="dialog" aria-modal="true" aria-labelledby="cert-modal-title">
+  <div class="cert-modal-backdrop" id="cert-modal-backdrop"></div>
+  <div class="cert-modal-dialog">
+    <div class="cert-modal-header">
+      <div>
+        <h3 id="cert-modal-title">Certificate</h3>
+        <p id="cert-modal-meta"></p>
+      </div>
+      <div class="cert-modal-actions">
+        <a class="cert-btn" id="cert-modal-download" href="#" target="_blank" rel="noopener noreferrer">Open PDF</a>
+        <button class="cert-modal-close" id="cert-modal-close" type="button" aria-label="Close certificate preview">
+          <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+        </button>
+      </div>
+    </div>
+    <div class="cert-modal-body" id="cert-modal-body"></div>
+  </div>
+</div>
+
 <script>
   AOS.init({ once: true, duration: 700 });
 </script>
-<script src="/portfolio.js?v=20261220d" defer></script>
+<script src="/vendor/pdfjs/pdf.min.js" defer></script>
+<script src="/portfolio.js?v=20261220e" defer></script>
 </body>
 </html>

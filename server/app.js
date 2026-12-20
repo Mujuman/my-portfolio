@@ -66,6 +66,7 @@ app.use(helmet({
       frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
       imgSrc: ["'self'", "data:", "https:"],
       objectSrc: ["'self'"],
+      workerSrc: ["'self'", "blob:"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com", "https://unpkg.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"]
     }

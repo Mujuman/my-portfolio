@@ -150,6 +150,121 @@ function renderProjects(projects) {
   });
 }
 
+const pdfDocCache = new Map();
+
+function getPdfJs() {
+  const lib = window.pdfjsLib;
+  if (lib && !lib.GlobalWorkerOptions.workerSrc) {
+    lib.GlobalWorkerOptions.workerSrc = "/vendor/pdfjs/pdf.worker.min.js";
+  }
+  return lib;
+}
+
+function loadPdfDocument(url) {
+  if (!pdfDocCache.has(url)) {
+    const lib = getPdfJs();
+    if (!lib) {
+      return Promise.reject(new Error("PDF renderer unavailable."));
+    }
+    pdfDocCache.set(url, lib.getDocument({ url }).promise);
+  }
+  return pdfDocCache.get(url);
+}
+
+async function renderPdfPageToCanvas(page, canvas, targetWidth) {
+  const baseViewport = page.getViewport({ scale: 1 });
+  const cssScale = Math.max(0.5, targetWidth / baseViewport.width);
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const renderViewport = page.getViewport({ scale: cssScale * dpr });
+
+  canvas.width = Math.ceil(renderViewport.width);
+  canvas.height = Math.ceil(renderViewport.height);
+  canvas.style.width = `${Math.ceil(baseViewport.width * cssScale)}px`;
+  canvas.style.height = "auto";
+
+  const ctx = canvas.getContext("2d");
+  await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
+}
+
+async function renderPdfThumbnail(url, canvas, statusEl, mediaEl) {
+  try {
+    const pdf = await loadPdfDocument(url);
+    const page = await pdf.getPage(1);
+    const width = Math.max(mediaEl.clientWidth || 320, 320);
+    await renderPdfPageToCanvas(page, canvas, width);
+    statusEl.hidden = true;
+  } catch {
+    canvas.hidden = true;
+    statusEl.replaceChildren();
+    const icon = makeElement("i", "fa-solid fa-file-pdf");
+    icon.setAttribute("aria-hidden", "true");
+    statusEl.append(icon, makeElement("span", "", "PDF Certificate — Tap View PDF"));
+    statusEl.hidden = false;
+  }
+}
+
+const certModal = document.getElementById("cert-modal");
+const certModalTitle = document.getElementById("cert-modal-title");
+const certModalMeta = document.getElementById("cert-modal-meta");
+const certModalDownload = document.getElementById("cert-modal-download");
+const certModalBody = document.getElementById("cert-modal-body");
+
+function closeCertModal() {
+  if (!certModal) return;
+  certModal.hidden = true;
+  document.body.style.overflow = "";
+  certModalBody.replaceChildren();
+}
+
+if (certModal) {
+  document.getElementById("cert-modal-close").addEventListener("click", closeCertModal);
+  document.getElementById("cert-modal-backdrop").addEventListener("click", closeCertModal);
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && !certModal.hidden) {
+      closeCertModal();
+    }
+  });
+}
+
+async function openCertModal(cert) {
+  if (!certModal) return;
+  certModalTitle.textContent = cert.title;
+  certModalMeta.textContent = [cert.issuer, cert.issueDate, cert.credentialId ? `ID: ${cert.credentialId}` : ""]
+    .filter(Boolean)
+    .join(" · ");
+  certModalDownload.href = cert.fileUrl;
+  certModalDownload.textContent = cert.fileType === "pdf" ? "Open PDF" : "Open Image";
+  certModalBody.replaceChildren(makeElement("p", "cert-empty", "Loading certificate…"));
+  certModal.hidden = false;
+  document.body.style.overflow = "hidden";
+
+  if (cert.fileType === "image") {
+    const img = makeElement("img");
+    img.src = cert.fileUrl;
+    img.alt = `${cert.title} certificate`;
+    certModalBody.replaceChildren(img);
+    return;
+  }
+
+  try {
+    const pdf = await loadPdfDocument(cert.fileUrl);
+    certModalBody.replaceChildren();
+    const targetWidth = Math.min(820, Math.max(280, certModalBody.clientWidth - 32));
+    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum += 1) {
+      const page = await pdf.getPage(pageNum);
+      const canvas = makeElement("canvas");
+      canvas.setAttribute("aria-label", `${cert.title} page ${pageNum}`);
+      certModalBody.append(canvas);
+      await renderPdfPageToCanvas(page, canvas, targetWidth);
+    }
+  } catch {
+    const fallback = makeElement("iframe", "cert-pdf-frame");
+    fallback.src = cert.fileUrl;
+    fallback.title = cert.title;
+    certModalBody.replaceChildren(fallback);
+  }
+}
+
 function renderCertifications(certifications = []) {
   const list = document.getElementById("certifications-list");
   if (!list) {
@@ -170,16 +285,21 @@ function renderCertifications(certifications = []) {
       image.alt = `${cert.title} certificate`;
       image.loading = "lazy";
       image.decoding = "async";
+      image.style.cursor = "pointer";
+      image.addEventListener("click", () => openCertModal(cert));
       media.append(image);
     } else {
-      const frame = makeElement("iframe", "cert-pdf-frame");
-      frame.src = `${cert.fileUrl}#toolbar=0&navpanes=0&view=FitH`;
-      frame.title = `${cert.title} PDF certificate`;
-      frame.loading = "lazy";
-      media.append(frame);
-
+      const canvas = makeElement("canvas", "cert-pdf-canvas");
+      canvas.setAttribute("aria-label", `${cert.title} PDF preview`);
+      const loading = makeElement("div", "cert-pdf-loading");
+      const loadingIcon = makeElement("i", "fa-solid fa-file-pdf");
+      loadingIcon.setAttribute("aria-hidden", "true");
+      loading.append(loadingIcon, makeElement("span", "", "Loading preview…"));
       const pill = makeElement("span", "cert-pdf-pill", "PDF");
-      media.append(pill);
+
+      media.append(canvas, loading, pill);
+      media.addEventListener("click", () => openCertModal(cert));
+      renderPdfThumbnail(cert.fileUrl, canvas, loading, media);
     }
 
     const body = makeElement("div", "cert-body");
@@ -193,14 +313,13 @@ function renderCertifications(certifications = []) {
     }
 
     const actions = makeElement("div", "cert-actions");
-    const viewLink = makeElement("a", "cert-btn");
-    viewLink.href = cert.fileUrl;
-    viewLink.target = "_blank";
-    viewLink.rel = "noopener noreferrer";
+    const viewBtn = makeElement("button", "cert-btn");
+    viewBtn.type = "button";
     const viewIcon = makeElement("i", cert.fileType === "pdf" ? "fa-solid fa-file-pdf" : "fa-solid fa-image");
     viewIcon.setAttribute("aria-hidden", "true");
-    viewLink.append(viewIcon, document.createTextNode(cert.fileType === "pdf" ? " View PDF" : " View Certificate"));
-    actions.append(viewLink);
+    viewBtn.append(viewIcon, document.createTextNode(cert.fileType === "pdf" ? " View PDF" : " View Certificate"));
+    viewBtn.addEventListener("click", () => openCertModal(cert));
+    actions.append(viewBtn);
 
     if (cert.credentialUrl) {
       const verifyLink = makeElement("a", "cert-btn secondary");
