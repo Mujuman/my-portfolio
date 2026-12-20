@@ -743,6 +743,13 @@ textarea {
   width: 100%;
 }
 
+.cert-pdf-frame {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  height: 150px;
+  width: 100%;
+}
+
 .preview-empty {
   color: var(--muted);
   font-size: 12px;

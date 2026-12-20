@@ -63,13 +63,14 @@ app.use(helmet({
       fontSrc: ["'self'", "data:", "https://fonts.gstatic.com", "https://unpkg.com"],
       formAction: ["'self'"],
       frameAncestors: ["'none'"],
-      frameSrc: ["https://www.google.com", "https://maps.google.com"],
+      frameSrc: ["'self'", "https://www.google.com", "https://maps.google.com"],
       imgSrc: ["'self'", "data:", "https:"],
-      objectSrc: ["'none'"],
+      objectSrc: ["'self'"],
       scriptSrc: ["'self'", "'unsafe-inline'", "https://www.googletagmanager.com", "https://unpkg.com"],
       styleSrc: ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com", "https://unpkg.com"]
     }
   },
+  frameguard: { action: "sameorigin" },
   crossOriginEmbedderPolicy: false
 }));
 const smallJsonParser = express.json({ limit: "20kb", type: "application/json" });
@@ -743,6 +744,11 @@ app.get("/api/files/:id", ensureApiReady, asyncRoute(async (req, res) => {
   res.set("Content-Disposition", `inline; filename="${sanitizeFilename(file.filename)}"`);
   res.set("Cache-Control", "public, max-age=31536000, immutable");
   res.set("X-Content-Type-Options", "nosniff");
+  res.set("X-Frame-Options", "SAMEORIGIN");
+  res.set(
+    "Content-Security-Policy",
+    "default-src 'self'; object-src 'self'; frame-ancestors 'self' https://mujahidh.vercel.app https://mujahidh-admin.vercel.app http://localhost:3000"
+  );
   res.send(body);
 }));
 

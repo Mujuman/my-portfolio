@@ -215,19 +215,20 @@ function renderCertPreview(container, fileUrl, fileType) {
     renderImagePreview(container, clean, "No certificate selected");
     return;
   }
-  const badge = document.createElement("span");
-  badge.className = "pdf-badge";
-  badge.textContent = "PDF CERTIFICATE";
+  const frame = document.createElement("iframe");
+  frame.className = "cert-pdf-frame";
+  frame.src = `${clean}#toolbar=0&navpanes=0&view=FitH`;
+  frame.title = "Certificate PDF preview";
   const link = document.createElement("a");
   link.className = "button secondary";
   link.href = clean;
   link.target = "_blank";
   link.rel = "noopener noreferrer";
-  link.textContent = "Open PDF";
+  link.textContent = "Open full PDF";
   const sourceLabel = document.createElement("span");
   sourceLabel.className = "field-hint";
   sourceLabel.textContent = clean.startsWith("/api/files/") ? "Stored in MongoDB" : "Online URL";
-  container.append(badge, link, sourceLabel);
+  container.append(frame, link, sourceLabel);
 }
 
 async function fileToCompressedDataUrl(file) {

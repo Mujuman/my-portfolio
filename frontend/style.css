@@ -748,10 +748,15 @@ header {
     background: var(--surface);
     border-bottom: 1px solid var(--border);
     display: flex;
-    height: 190px;
+    height: 220px;
     justify-content: center;
     overflow: hidden;
     position: relative;
+}
+
+.cert-media.is-pdf {
+    background: #fff;
+    height: 280px;
 }
 
 .cert-media img {
@@ -760,29 +765,25 @@ header {
     width: 100%;
 }
 
-.cert-pdf-tile {
-    align-items: center;
-    color: var(--primary);
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-    justify-content: center;
-    padding: 20px;
-    text-align: center;
+.cert-pdf-frame {
+    border: 0;
+    display: block;
+    height: 100%;
+    width: 100%;
 }
 
-.cert-pdf-tile i {
-    font-size: 46px;
-}
-
-.cert-pdf-tile span {
-    background: var(--accent-bg);
+.cert-pdf-pill {
+    background: rgba(249, 115, 22, 0.92);
     border-radius: 999px;
-    color: var(--secondary);
-    font-size: 11px;
+    color: #fff;
+    font-size: 10px;
     font-weight: 800;
-    letter-spacing: 0.9px;
-    padding: 4px 12px;
+    letter-spacing: 0.8px;
+    padding: 3px 9px;
+    pointer-events: none;
+    position: absolute;
+    right: 10px;
+    top: 10px;
 }
 
 .cert-body {

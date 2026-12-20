@@ -127,7 +127,7 @@ function renderCertifications(certifications = []) {
 
   certifications.forEach((cert) => {
     const card = makeElement("article", "cert-card");
-    const media = makeElement("div", "cert-media");
+    const media = makeElement("div", cert.fileType === "pdf" ? "cert-media is-pdf" : "cert-media");
     if (cert.fileType === "image") {
       const image = makeElement("img");
       image.src = cert.fileUrl;
@@ -136,11 +136,14 @@ function renderCertifications(certifications = []) {
       image.decoding = "async";
       media.append(image);
     } else {
-      const tile = makeElement("div", "cert-pdf-tile");
-      const icon = makeElement("i", "fa-solid fa-file-pdf");
-      icon.setAttribute("aria-hidden", "true");
-      tile.append(icon, makeElement("span", "", "PDF CERTIFICATE"));
-      media.append(tile);
+      const frame = makeElement("iframe", "cert-pdf-frame");
+      frame.src = `${cert.fileUrl}#toolbar=0&navpanes=0&view=FitH`;
+      frame.title = `${cert.title} PDF certificate`;
+      frame.loading = "lazy";
+      media.append(frame);
+
+      const pill = makeElement("span", "cert-pdf-pill", "PDF");
+      media.append(pill);
     }
 
     const body = makeElement("div", "cert-body");
