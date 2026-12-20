@@ -68,6 +68,7 @@
           <label>Client count<input name="clientCount" type="number" min="0" max="100000" required></label>
           <div class="wide form-actions">
             <button class="button primary" type="submit">Save personal information</button>
+            <p class="notice form-notice" id="profile-status" role="status" aria-live="polite"></p>
           </div>
         </form>
       </section>
@@ -88,6 +89,7 @@
             <button class="button primary" type="submit" id="skill-save">Add skill</button>
             <button class="button secondary" type="button" data-cancel="skill-form" hidden>Cancel edit</button>
           </div>
+          <p class="notice wide form-notice" id="skill-status" role="status" aria-live="polite"></p>
         </form>
         <div class="item-list" id="skills-list"></div>
       </section>
@@ -104,13 +106,15 @@
           <label>Project title<input name="title" maxlength="120" required></label>
           <label>Technologies<input name="technologies" maxlength="300"></label>
           <label class="wide">Description<textarea name="description" rows="2" maxlength="1000" required></textarea></label>
-          <label>Image path or HTTPS URL<input name="imageUrl" maxlength="500" placeholder="/images/project.png" required></label>
+          <label>Image path or HTTPS URL<input name="imageUrl" maxlength="500" placeholder="/images/project.png or https://..." required><span class="field-hint">Upload an image next to this field, or use /images/file.png or an https:// URL (not C:\...).</span></label>
+          <label>Upload screenshot (PNG, JPG, WebP)<input type="file" id="project-image-file" accept="image/png,image/jpeg,image/webp"><span class="field-hint">Resized and saved automatically for the live portfolio.</span></label>
           <label>Live demo URL<input name="liveUrl" type="url" maxlength="500"></label>
           <label>Source code URL<input name="sourceUrl" type="url" maxlength="500"></label>
           <label>Display order<input name="order" type="number" min="0" max="10000" value="0" required></label>
           <div class="wide form-actions">
             <button class="button primary" type="submit" id="project-save">Add project</button>
             <button class="button secondary" type="button" data-cancel="project-form" hidden>Cancel edit</button>
+            <p class="notice form-notice" id="project-status" role="status" aria-live="polite"></p>
           </div>
         </form>
         <div class="item-list" id="projects-list"></div>

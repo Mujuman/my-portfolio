@@ -3,6 +3,9 @@ const dashboardView = document.getElementById("dashboard-view");
 const loginForm = document.getElementById("login-form");
 const loginStatus = document.getElementById("login-status");
 const dashboardStatus = document.getElementById("dashboard-status");
+const profileStatus = document.getElementById("profile-status");
+const skillStatus = document.getElementById("skill-status");
+const projectStatus = document.getElementById("project-status");
 let csrfToken = "";
 let state = { profile: null, skills: [], projects: [] };
 
@@ -13,6 +16,13 @@ let state = { profile: null, skills: [], projects: [] };
 function setNotice(element, message, kind = "") {
   element.textContent = message;
   element.dataset.kind = kind;
+}
+
+function setStatus(formNotice, message, kind = "") {
+  setNotice(dashboardStatus, message, kind);
+  if (formNotice) {
+    setNotice(formNotice, message, kind);
+  }
 }
 
 async function api(path, options = {}) {
@@ -37,8 +47,9 @@ async function api(path, options = {}) {
       csrfToken = "";
       showLogin();
     }
-    // Log errors for debugging
-    console.error(`API Error: ${options.method || 'GET'} ${path} - ${response.status}`, result);
+    if (!(response.status === 401 && path === "/admin/session")) {
+      console.error(`API Error: ${options.method || "GET"} ${path} - ${response.status}`, result);
+    }
     throw new Error(result.error || `Request failed (${response.status} ${response.statusText}).`);
   }
   return result;
@@ -281,6 +292,65 @@ loginForm.addEventListener("submit", async (event) => {
   }
 });
 
+function isValidProjectImageInput(value) {
+  const trimmed = String(value || "").trim();
+  if (!trimmed || trimmed.length > 500) {
+    return false;
+  }
+  if (/^\/images\/[a-zA-Z0-9._%() -]+$/.test(trimmed) || /^\/api\/images\/[a-z0-9-]+$/.test(trimmed)) {
+    return true;
+  }
+  try {
+    return new URL(trimmed).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+async function fileToCompressedDataUrl(file) {
+  const bitmap = await createImageBitmap(file);
+  const maxWidth = 1280;
+  const scale = bitmap.width > maxWidth ? maxWidth / bitmap.width : 1;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+  canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+  const ctx = canvas.getContext("2d");
+  ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  bitmap.close();
+
+  const webp = canvas.toDataURL("image/webp", 0.85);
+  if (webp.startsWith("data:image/webp") && webp.length < 1800000) {
+    return webp;
+  }
+  return canvas.toDataURL("image/jpeg", 0.85);
+}
+
+document.getElementById("project-image-file").addEventListener("change", async (event) => {
+  const input = event.currentTarget;
+  const file = input.files?.[0];
+  if (!file) {
+    return;
+  }
+  const form = document.getElementById("project-form");
+  const saveButton = document.getElementById("project-save");
+  saveButton.disabled = true;
+  setStatus(projectStatus, "Uploading image…");
+  try {
+    const dataUrl = await fileToCompressedDataUrl(file);
+    const result = await api("/admin/images", {
+      method: "POST",
+      body: JSON.stringify({ dataUrl })
+    });
+    form.elements.imageUrl.value = result.imageUrl;
+    setStatus(projectStatus, "Image uploaded. Click Add project to save.", "success");
+  } catch (error) {
+    setStatus(projectStatus, error.message, "error");
+  } finally {
+    saveButton.disabled = false;
+    input.value = "";
+  }
+});
+
 document.getElementById("profile-form").addEventListener("submit", async (event) => {
   event.preventDefault();
   try {
@@ -292,9 +362,9 @@ document.getElementById("profile-form").addEventListener("submit", async (event)
       body: JSON.stringify(profile)
     });
     state.profile = result.profile;
-    setNotice(dashboardStatus, "Personal information saved.", "success");
+    setStatus(profileStatus, "Personal information saved.", "success");
   } catch (error) {
-    setNotice(dashboardStatus, error.message, "error");
+    setStatus(profileStatus, error.message, "error");
   }
 });
 
@@ -320,9 +390,9 @@ document.getElementById("skill-form").addEventListener("submit", async (event) =
     });
     resetEntityForm("skill-form");
     await loadDashboard();
-    setNotice(dashboardStatus, id ? "Skill updated." : "Skill added.", "success");
+    setStatus(skillStatus, id ? "Skill updated." : "Skill added.", "success");
   } catch (error) {
-    setNotice(dashboardStatus, error.message, "error");
+    setStatus(skillStatus, error.message, "error");
   }
 });
 
@@ -330,17 +400,26 @@ document.getElementById("project-form").addEventListener("submit", async (event)
   event.preventDefault();
   const form = event.currentTarget;
   const id = form.elements.id.value;
+  const project = readForm(form, ["order"]);
+  if (!isValidProjectImageInput(project.imageUrl)) {
+    setStatus(
+      projectStatus,
+      "Image cannot be a local computer path (like C:\\...). Use the upload picker or enter /images/file.png or an https:// URL.",
+      "error"
+    );
+    form.elements.imageUrl.focus();
+    return;
+  }
   try {
-    const project = readForm(form, ["order"]);
     await api(id ? `/admin/projects/${encodeURIComponent(id)}` : "/admin/projects", {
       method: id ? "PUT" : "POST",
       body: JSON.stringify(project)
     });
     resetEntityForm("project-form");
     await loadDashboard();
-    setNotice(dashboardStatus, id ? "Project updated." : "Project added.", "success");
+    setStatus(projectStatus, id ? "Project updated." : "Project added.", "success");
   } catch (error) {
-    setNotice(dashboardStatus, error.message, "error");
+    setStatus(projectStatus, error.message, "error");
   }
 });
 

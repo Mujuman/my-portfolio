@@ -5,7 +5,7 @@ import MongoStore from "connect-mongo";
 import helmet from "helmet";
 import mongoose from "mongoose";
 import { connectDatabase, ensureInitialPortfolio } from "./database.js";
-import { AdminUser, ContactMessage, Profile, Project, Skill } from "./models.js";
+import { AdminUser, ContactMessage, Profile, Project, ProjectImage, Skill } from "./models.js";
 import {
   createSlug,
   hasValidCsrfToken,
@@ -62,7 +62,14 @@ app.use(helmet({
   },
   crossOriginEmbedderPolicy: false
 }));
-app.use(express.json({ limit: "20kb", type: "application/json" }));
+const smallJsonParser = express.json({ limit: "20kb", type: "application/json" });
+const imageJsonParser = express.json({ limit: "2mb", type: "application/json" });
+app.use((req, res, next) => {
+  if (req.path === "/api/admin/images" && req.method === "POST") {
+    return imageJsonParser(req, res, next);
+  }
+  return smallJsonParser(req, res, next);
+});
 
 // CORS headers for cross-origin credential requests
 app.use((req, res, next) => {
@@ -160,7 +167,10 @@ function validWebUrl(value, allowLocalImage = false) {
   if (typeof value !== "string" || value.length > 500) {
     return false;
   }
-  if (allowLocalImage && /^\/images\/[a-zA-Z0-9._%() -]+$/.test(value)) {
+  if (allowLocalImage && (
+    /^\/images\/[a-zA-Z0-9._%() -]+$/.test(value) ||
+    /^\/api\/images\/[a-z0-9-]+$/.test(value)
+  )) {
     return true;
   }
   try {
@@ -455,14 +465,51 @@ function normalizeProject(body = {}) {
   const sourceUrl = typeof body.sourceUrl === "string" ? body.sourceUrl.trim() : "";
   const order = parseOrder(body.order ?? 0);
 
-  if (!title || title.length > 120 || !description || description.length > 1000 ||
-    technologies.length > 300 || !validWebUrl(imageUrl, true) ||
-    (liveUrl && !validWebUrl(liveUrl)) || (sourceUrl && !validWebUrl(sourceUrl)) ||
-    order === null || !createSlug(title)) {
-    return { error: "Check the project title, description, image path, links, and display order." };
+  if (!title || title.length > 120 || !createSlug(title)) {
+    return { error: "Enter a project title (up to 120 characters) containing letters or numbers." };
+  }
+  if (!description || description.length > 1000) {
+    return { error: "Enter a project description (up to 1000 characters)." };
+  }
+  if (technologies.length > 300) {
+    return { error: "Technologies must be 300 characters or fewer." };
+  }
+  if (!validWebUrl(imageUrl, true)) {
+    return { error: "Image must be uploaded, a site path (/images/file.png), or an https:// URL (local computer paths like C:\\... cannot load online)." };
+  }
+  if (liveUrl && !validWebUrl(liveUrl)) {
+    return { error: "Live demo URL must be a valid https:// link." };
+  }
+  if (sourceUrl && !validWebUrl(sourceUrl)) {
+    return { error: "Source code URL must be a valid https:// link." };
+  }
+  if (order === null) {
+    return { error: "Display order must be a whole number from 0 to 10000." };
   }
   return { value: { title, description, technologies, imageUrl, liveUrl, sourceUrl, order } };
 }
+
+router.post("/admin/images", requireAdmin, csrf, asyncRoute(async (req, res) => {
+  const dataUrl = typeof req.body?.dataUrl === "string" ? req.body.dataUrl.trim() : "";
+  const match = /^data:(image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!match) {
+    return res.status(400).json({ error: "Upload a valid PNG, JPEG, or WebP image." });
+  }
+  const contentType = match[1];
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 1500000) {
+    return res.status(400).json({ error: "Uploaded image must be under 1.5 MB." });
+  }
+
+  const imageId = `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
+  await ProjectImage.create({
+    _id: imageId,
+    contentType,
+    data: buffer,
+    size: buffer.length
+  });
+  res.status(201).json({ imageUrl: `/api/images/${imageId}` });
+}));
 
 router.delete("/admin/projects/:id", requireAdmin, csrf, asyncRoute(async (req, res) => {
   const projectId = req.params.id;
@@ -471,6 +518,12 @@ router.delete("/admin/projects/:id", requireAdmin, csrf, asyncRoute(async (req, 
   if (!result) {
     console.log(`Project not found: ${projectId}`);
     return res.status(404).json({ error: "Project not found." });
+  }
+  if (typeof result.imageUrl === "string" && result.imageUrl.startsWith("/api/images/")) {
+    const imageId = result.imageUrl.slice("/api/images/".length);
+    if (/^[a-z0-9-]+$/.test(imageId)) {
+      await ProjectImage.findByIdAndDelete(imageId).catch(() => {});
+    }
   }
   console.log(`Project deleted successfully: ${projectId}`);
   res.status(204).end();
@@ -519,6 +572,21 @@ async function ensureApiReady(req, res, next) {
     return res.status(503).json({ error: "The portfolio service is temporarily unavailable." });
   }
 }
+
+app.get("/api/images/:id", ensureApiReady, asyncRoute(async (req, res) => {
+  if (!/^[a-z0-9-]+$/.test(req.params.id)) {
+    return res.status(404).json({ error: "Image not found." });
+  }
+  const image = await ProjectImage.findById(req.params.id).lean();
+  if (!image) {
+    return res.status(404).json({ error: "Image not found." });
+  }
+  const body = Buffer.isBuffer(image.data) ? image.data : Buffer.from(image.data.buffer);
+  res.set("Content-Type", image.contentType);
+  res.set("Cache-Control", "public, max-age=31536000, immutable");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.send(body);
+}));
 
 app.use("/api", ensureApiReady, initializeRequest, router);
 app.use((error, req, res, next) => {

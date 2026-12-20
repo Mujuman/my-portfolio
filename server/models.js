@@ -75,11 +75,19 @@ const adminSchema = new Schema({
   createdAt: { type: Date, default: Date.now }
 }, { versionKey: false });
 
+const imageSchema = new Schema({
+  _id: { type: String, required: true, match: /^[a-z0-9-]+$/ },
+  contentType: { type: String, required: true, enum: ["image/png", "image/jpeg", "image/webp"] },
+  data: { type: Buffer, required: true },
+  size: { type: Number, required: true, min: 1, max: 1500000 }
+}, { timestamps: true, versionKey: false });
+
 const profileModel = (name, schema) => mongoose.models[name] || mongoose.model(name, schema);
 
 export const Profile = profileModel("PortfolioProfile", profileSchema);
 export const Skill = profileModel("PortfolioSkill", skillSchema);
 export const Project = profileModel("PortfolioProject", projectSchema);
+export const ProjectImage = profileModel("PortfolioProjectImage", imageSchema);
 export const ContactMessage = profileModel("PortfolioContactMessage", messageSchema);
 export const AdminUser = profileModel("AdminUser", adminSchema);
 export const PortfolioState = profileModel("PortfolioState", new Schema({

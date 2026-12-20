@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import app from "../server/app.js";
+import { ProjectImage } from "../server/models.js";
 
 function collectRoutes(expressApp) {
   const routes = [];
@@ -14,6 +15,9 @@ function collectRoutes(expressApp) {
           routes.push({ path: routeLayer.route.path, methods });
         }
       }
+    } else if (layer.route) {
+      const methods = Object.keys(layer.route.methods).map((m) => m.toUpperCase());
+      routes.push({ path: layer.route.path, methods });
     }
   }
   return routes;
@@ -34,6 +38,8 @@ test("server exposes all required admin CRUD endpoints", () => {
     ["POST", "/admin/skills"],
     ["PUT", "/admin/skills/:id"],
     ["DELETE", "/admin/skills/:id"],
+    ["POST", "/admin/images"],
+    ["GET", "/api/images/:id"],
     ["GET", "/admin/projects/:id"],
     ["POST", "/admin/projects"],
     ["PUT", "/admin/projects/:id"],
@@ -47,6 +53,35 @@ test("server exposes all required admin CRUD endpoints", () => {
     const match = routes.find((r) => r.path === routePath && r.methods.includes(method));
     assert.ok(match, `Missing route ${method} ${routePath}`);
   }
+});
+
+test("ProjectImage model validates image metadata and rejects unsafe types or sizes", async () => {
+  await assert.doesNotReject(
+    new ProjectImage({
+      _id: "img-123abc",
+      contentType: "image/png",
+      data: Buffer.from("png"),
+      size: 3
+    }).validate()
+  );
+  await assert.rejects(
+    new ProjectImage({
+      _id: "img-123abc",
+      contentType: "image/svg+xml",
+      data: Buffer.from("<svg/>"),
+      size: 6
+    }).validate(),
+    { name: "ValidationError" }
+  );
+  await assert.rejects(
+    new ProjectImage({
+      _id: "../bad-id",
+      contentType: "image/png",
+      data: Buffer.from("png"),
+      size: 3
+    }).validate(),
+    { name: "ValidationError" }
+  );
 });
 
 test("server uses a single Vercel API entrypoint without conflicting catch-all files", () => {
