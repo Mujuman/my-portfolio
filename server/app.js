@@ -243,7 +243,7 @@ router.get("/portfolio", asyncRoute(async (req, res) => {
     Project.find().sort({ order: 1, title: 1 }).lean(),
     Certification.find().sort({ order: 1, title: 1 }).lean()
   ]);
-  res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
+  res.set("Cache-Control", "no-store");
   res.json({
     profile: safeProfile(profile),
     skills: skills.map(({ _id, name, percent, order }) => ({ id: _id, name, percent, order })),

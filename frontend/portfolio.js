@@ -199,6 +199,7 @@ async function loadPortfolio() {
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
     const response = await fetch(`${apiBase}/portfolio`, {
+      cache: "no-store",
       headers: { Accept: "application/json" },
       signal: controller.signal
     });
