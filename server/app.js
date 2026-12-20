@@ -5,11 +5,21 @@ import MongoStore from "connect-mongo";
 import helmet from "helmet";
 import mongoose from "mongoose";
 import { connectDatabase, ensureInitialPortfolio } from "./database.js";
-import { AdminUser, ContactMessage, Profile, Project, ProjectImage, Skill } from "./models.js";
+import {
+  AdminUser,
+  CertificateFile,
+  Certification,
+  ContactMessage,
+  Profile,
+  Project,
+  ProjectImage,
+  Skill
+} from "./models.js";
 import {
   createSlug,
   hasValidCsrfToken,
   limitRequests,
+  matchesFileMagicBytes,
   passwordHashFormatIsValid,
   validOrigin,
   verifyPassword
@@ -64,9 +74,13 @@ app.use(helmet({
 }));
 const smallJsonParser = express.json({ limit: "20kb", type: "application/json" });
 const imageJsonParser = express.json({ limit: "2mb", type: "application/json" });
+const fileJsonParser = express.json({ limit: "4mb", type: "application/json" });
 app.use((req, res, next) => {
   if (req.path === "/api/admin/images" && req.method === "POST") {
     return imageJsonParser(req, res, next);
+  }
+  if (req.path === "/api/admin/files" && req.method === "POST") {
+    return fileJsonParser(req, res, next);
   }
   return smallJsonParser(req, res, next);
 });
@@ -163,13 +177,14 @@ function safeProfile(profile) {
   return data;
 }
 
-function validWebUrl(value, allowLocalImage = false) {
+function validWebUrl(value, allowLocalMedia = false) {
   if (typeof value !== "string" || value.length > 500) {
     return false;
   }
-  if (allowLocalImage && (
+  if (allowLocalMedia && (
     /^\/images\/[a-zA-Z0-9._%() -]+$/.test(value) ||
-    /^\/api\/images\/[a-z0-9-]+$/.test(value)
+    /^\/api\/images\/[a-z0-9-]+$/.test(value) ||
+    /^\/api\/files\/[a-z0-9-]+$/.test(value)
   )) {
     return true;
   }
@@ -178,6 +193,14 @@ function validWebUrl(value, allowLocalImage = false) {
   } catch {
     return false;
   }
+}
+
+function sanitizeFilename(value, fallback = "certificate") {
+  const cleaned = String(value || "")
+    .replace(/[^a-zA-Z0-9._-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 120);
+  return cleaned || fallback;
 }
 
 function parseOrder(value) {
@@ -213,16 +236,18 @@ router.get("/health", (req, res) => {
 
 router.get("/portfolio", asyncRoute(async (req, res) => {
   await ensureInitialPortfolio();
-  const [profile, skills, projects] = await Promise.all([
+  const [profile, skills, projects, certifications] = await Promise.all([
     Profile.findById("owner-profile").lean(),
     Skill.find().sort({ order: 1, name: 1 }).lean(),
-    Project.find().sort({ order: 1, title: 1 }).lean()
+    Project.find().sort({ order: 1, title: 1 }).lean(),
+    Certification.find().sort({ order: 1, title: 1 }).lean()
   ]);
   res.set("Cache-Control", "public, max-age=60, stale-while-revalidate=300");
   res.json({
     profile: safeProfile(profile),
     skills: skills.map(({ _id, name, percent, order }) => ({ id: _id, name, percent, order })),
-    projects: projects.map(({ _id, ...project }) => ({ id: _id, ...project }))
+    projects: projects.map(({ _id, ...project }) => ({ id: _id, ...project })),
+    certifications: certifications.map(({ _id, ...cert }) => ({ id: _id, ...cert }))
   });
 }));
 
@@ -331,16 +356,18 @@ router.get("/admin/portfolio", requireAdmin, asyncRoute(async (req, res) => {
     return res.status(503).json({ error: "Admin authentication is not configured." });
   }
   await ensureInitialPortfolio();
-  const [profile, skills, projects] = await Promise.all([
+  const [profile, skills, projects, certifications] = await Promise.all([
     Profile.findById("owner-profile").lean(),
     Skill.find().sort({ order: 1, name: 1 }).lean(),
-    Project.find().sort({ order: 1, title: 1 }).lean()
+    Project.find().sort({ order: 1, title: 1 }).lean(),
+    Certification.find().sort({ order: 1, title: 1 }).lean()
   ]);
   res.set("Cache-Control", "no-store");
   res.json({
     profile: safeProfile(profile),
     skills: skills.map(({ _id, ...skill }) => ({ id: _id, ...skill })),
-    projects: projects.map(({ _id, ...project }) => ({ id: _id, ...project }))
+    projects: projects.map(({ _id, ...project }) => ({ id: _id, ...project })),
+    certifications: certifications.map(({ _id, ...cert }) => ({ id: _id, ...cert }))
   });
 }));
 
@@ -497,8 +524,8 @@ router.post("/admin/images", requireAdmin, csrf, asyncRoute(async (req, res) => 
   }
   const contentType = match[1];
   const buffer = Buffer.from(match[2], "base64");
-  if (!buffer.length || buffer.length > 1500000) {
-    return res.status(400).json({ error: "Uploaded image must be under 1.5 MB." });
+  if (!buffer.length || buffer.length > 1500000 || !matchesFileMagicBytes(buffer, contentType)) {
+    return res.status(400).json({ error: "Uploaded image must be a valid PNG, JPEG, or WebP under 1.5 MB." });
   }
 
   const imageId = `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
@@ -509,6 +536,121 @@ router.post("/admin/images", requireAdmin, csrf, asyncRoute(async (req, res) => 
     size: buffer.length
   });
   res.status(201).json({ imageUrl: `/api/images/${imageId}` });
+}));
+
+router.post("/admin/files", requireAdmin, csrf, asyncRoute(async (req, res) => {
+  const dataUrl = typeof req.body?.dataUrl === "string" ? req.body.dataUrl.trim() : "";
+  const match = /^data:(application\/pdf|image\/(?:png|jpeg|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl);
+  if (!match) {
+    return res.status(400).json({ error: "Upload a valid PDF, PNG, JPEG, or WebP file." });
+  }
+  const contentType = match[1];
+  const buffer = Buffer.from(match[2], "base64");
+  if (!buffer.length || buffer.length > 2800000 || !matchesFileMagicBytes(buffer, contentType)) {
+    return res.status(400).json({ error: "Uploaded certificate must be a valid PDF or image under 2.8 MB." });
+  }
+
+  const fileId = `${Date.now().toString(36)}-${randomBytes(4).toString("hex")}`;
+  const defaultExt = contentType === "application/pdf" ? "pdf" : contentType.split("/")[1];
+  const filename = sanitizeFilename(req.body?.filename, `certificate.${defaultExt}`);
+  await CertificateFile.create({
+    _id: fileId,
+    filename,
+    contentType,
+    data: buffer,
+    size: buffer.length
+  });
+  res.status(201).json({
+    fileUrl: `/api/files/${fileId}`,
+    fileType: contentType === "application/pdf" ? "pdf" : "image",
+    filename
+  });
+}));
+
+function normalizeCertification(body = {}) {
+  const title = typeof body.title === "string" ? body.title.trim() : "";
+  const issuer = typeof body.issuer === "string" ? body.issuer.trim() : "";
+  const issueDate = typeof body.issueDate === "string" ? body.issueDate.trim() : "";
+  const credentialId = typeof body.credentialId === "string" ? body.credentialId.trim() : "";
+  const credentialUrl = typeof body.credentialUrl === "string" ? body.credentialUrl.trim() : "";
+  const fileUrl = typeof body.fileUrl === "string" ? body.fileUrl.trim() : "";
+  const rawType = typeof body.fileType === "string" ? body.fileType.trim().toLowerCase() : "";
+  const fileType = rawType === "pdf" || rawType === "image"
+    ? rawType
+    : (/\.pdf(?:[?#].*)?$/i.test(fileUrl) ? "pdf" : "image");
+  const order = parseOrder(body.order ?? 0);
+
+  if (!title || title.length > 140 || !createSlug(title)) {
+    return { error: "Enter a certification title (up to 140 characters)." };
+  }
+  if (!issuer || issuer.length > 120) {
+    return { error: "Enter the issuing organization (up to 120 characters)." };
+  }
+  if (issueDate.length > 40 || credentialId.length > 100) {
+    return { error: "Issue date or credential ID is too long." };
+  }
+  if (!validWebUrl(fileUrl, true)) {
+    return { error: "Upload a PDF or image certificate, or enter an https:// URL." };
+  }
+  if (credentialUrl && !validWebUrl(credentialUrl)) {
+    return { error: "Verification URL must be a valid https:// link." };
+  }
+  if (order === null) {
+    return { error: "Display order must be a whole number from 0 to 10000." };
+  }
+  return {
+    value: { title, issuer, issueDate, credentialId, credentialUrl, fileUrl, fileType, order }
+  };
+}
+
+router.get("/admin/certifications/:id", requireAdmin, asyncRoute(async (req, res) => {
+  const certification = await Certification.findById(req.params.id).lean();
+  if (!certification) {
+    return res.status(404).json({ error: "Certification not found." });
+  }
+  res.json({ certification: { id: certification._id, ...certification } });
+}));
+
+router.post("/admin/certifications", requireAdmin, csrf, asyncRoute(async (req, res) => {
+  const cert = normalizeCertification(req.body);
+  if (cert.error) {
+    return res.status(400).json({ error: cert.error });
+  }
+  const baseSlug = createSlug(cert.value.title);
+  const existing = await Certification.exists({ _id: baseSlug });
+  const id = existing ? `${baseSlug}-${randomBytes(2).toString("hex")}` : baseSlug;
+  const created = await Certification.create({ _id: id, ...cert.value });
+  res.status(201).json({ certification: { id: created._id, ...created.toObject() } });
+}));
+
+router.put("/admin/certifications/:id", requireAdmin, csrf, asyncRoute(async (req, res) => {
+  const cert = normalizeCertification(req.body);
+  if (cert.error) {
+    return res.status(400).json({ error: cert.error });
+  }
+  const updated = await Certification.findByIdAndUpdate(
+    req.params.id,
+    { $set: cert.value },
+    { new: true, runValidators: true }
+  ).lean();
+  if (!updated) {
+    return res.status(404).json({ error: "Certification not found." });
+  }
+  res.json({ certification: { id: updated._id, ...updated } });
+}));
+
+router.delete("/admin/certifications/:id", requireAdmin, csrf, asyncRoute(async (req, res) => {
+  const result = await Certification.findByIdAndDelete(req.params.id);
+  if (!result) {
+    return res.status(404).json({ error: "Certification not found." });
+  }
+  if (typeof result.fileUrl === "string" && result.fileUrl.startsWith("/api/files/")) {
+    const fileId = result.fileUrl.slice("/api/files/".length);
+    if (/^[a-z0-9-]+$/.test(fileId)) {
+      await CertificateFile.findByIdAndDelete(fileId).catch(() => {});
+    }
+  }
+  res.status(204).end();
 }));
 
 router.delete("/admin/projects/:id", requireAdmin, csrf, asyncRoute(async (req, res) => {
@@ -583,6 +725,22 @@ app.get("/api/images/:id", ensureApiReady, asyncRoute(async (req, res) => {
   }
   const body = Buffer.isBuffer(image.data) ? image.data : Buffer.from(image.data.buffer);
   res.set("Content-Type", image.contentType);
+  res.set("Cache-Control", "public, max-age=31536000, immutable");
+  res.set("X-Content-Type-Options", "nosniff");
+  res.send(body);
+}));
+
+app.get("/api/files/:id", ensureApiReady, asyncRoute(async (req, res) => {
+  if (!/^[a-z0-9-]+$/.test(req.params.id)) {
+    return res.status(404).json({ error: "File not found." });
+  }
+  const file = await CertificateFile.findById(req.params.id).lean();
+  if (!file) {
+    return res.status(404).json({ error: "File not found." });
+  }
+  const body = Buffer.isBuffer(file.data) ? file.data : Buffer.from(file.data.buffer);
+  res.set("Content-Type", file.contentType);
+  res.set("Content-Disposition", `inline; filename="${sanitizeFilename(file.filename)}"`);
   res.set("Cache-Control", "public, max-age=31536000, immutable");
   res.set("X-Content-Type-Options", "nosniff");
   res.send(body);

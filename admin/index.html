@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title>Portfolio Dashboard | Mujahid Hussen</title>
+  <title>Admin Studio | Mujahid Hussen Portfolio</title>
   <link rel="icon" type="image/png" sizes="192x192" href="/favicon.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -13,12 +13,12 @@
   <script type="module" src="./admin.js"></script>
 </head>
 <body>
-  <main class="shell">
-    <section class="login-card" id="login-view">
+  <main class="auth-shell" id="login-view">
+    <section class="login-card">
       <a class="brand" href="https://mujahidh.vercel.app/">Mujahid<span>.</span></a>
       <p class="eyebrow">OWNER ACCESS</p>
       <h1>Welcome back</h1>
-      <p class="muted">Sign in to manage your portfolio.</p>
+      <p class="muted">Sign in to manage your portfolio, projects, and certifications.</p>
       <form id="login-form">
         <label for="login-username">Username</label>
         <input id="login-username" name="username" autocomplete="username" maxlength="100" required>
@@ -29,108 +29,375 @@
       <p class="notice" id="login-status" role="status" aria-live="polite"></p>
       <a class="back-link" href="https://mujahidh.vercel.app/">Back to portfolio</a>
     </section>
+  </main>
 
-    <section id="dashboard-view" hidden>
-      <header class="topbar">
+  <div class="admin-app" id="dashboard-view" hidden>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" hidden></div>
+
+    <aside class="sidebar" id="sidebar" aria-label="Admin navigation">
+      <div class="sidebar-header">
         <div>
-          <a class="brand" href="https://mujahidh.vercel.app/">Mujahid<span>.</span></a>
-          <p class="muted">Portfolio dashboard</p>
+          <a class="brand" href="https://mujahidh.vercel.app/" target="_blank" rel="noopener">Mujahid<span>.</span></a>
+          <span class="brand-badge">ADMIN STUDIO</span>
         </div>
-        <div class="top-actions">
+        <button class="icon-button mobile-only" id="sidebar-close" type="button" aria-label="Close navigation">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" type="button" data-section="overview">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button class="nav-item" type="button" data-section="profile">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/></svg>
+          <span>Personal Info</span>
+        </button>
+
+        <button class="nav-item" type="button" data-section="skills">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 2v4m0 12v4M4.93 4.93l2.83 2.83m8.48 8.48 2.83 2.83M2 12h4m12 0h4M4.93 19.07l2.83-2.83m8.48-8.48 2.83-2.83"/></svg>
+          <span>Skills</span>
+          <span class="nav-badge" id="nav-count-skills">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-section="projects">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 21h8M12 18v3"/></svg>
+          <span>Projects</span>
+          <span class="nav-badge" id="nav-count-projects">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-section="certifications">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="8" r="5"/><path d="M9 12.7 7.5 21l4.5-2.5L16.5 21 15 12.7"/></svg>
+          <span>Certifications</span>
+          <span class="nav-badge" id="nav-count-certs">0</span>
+        </button>
+
+        <button class="nav-item" type="button" data-section="messages">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+          <span>Messages</span>
+          <span class="nav-badge" id="nav-count-messages">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="admin-pill">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="admin-user-label">Signed in</span>
+        </div>
+        <div class="sidebar-links">
           <a class="button secondary" href="https://mujahidh.vercel.app/" target="_blank" rel="noopener">View site</a>
           <button class="button secondary" id="logout-button" type="button">Sign out</button>
         </div>
+      </div>
+    </aside>
+
+    <div class="workspace">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-button mobile-only" id="sidebar-toggle" type="button" aria-label="Open navigation">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <div>
+            <p class="eyebrow" id="view-eyebrow">OVERVIEW</p>
+            <h1 id="view-title">Portfolio Dashboard</h1>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="button secondary" type="button" data-jump="projects">+ Add project</button>
+          <button class="button primary" type="button" data-jump="certifications">+ Add certificate</button>
+        </div>
       </header>
 
-      <p class="notice global-notice" id="dashboard-status" role="status" aria-live="polite"></p>
+      <main class="workspace-body">
+        <p class="notice global-notice" id="dashboard-status" role="status" aria-live="polite"></p>
 
-      <section class="panel" aria-labelledby="profile-title">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">PORTFOLIO CONTENT</p>
-            <h1 id="profile-title">Personal information</h1>
-          </div>
-        </div>
-        <form class="form-grid" id="profile-form">
-          <label>Name<input name="name" maxlength="100" required></label>
-          <label>Professional title<input name="role" maxlength="120" required></label>
-          <label class="wide">About you<textarea name="bio" rows="3" maxlength="1200" required></textarea></label>
-          <label>Email<input name="email" type="email" maxlength="254" required></label>
-          <label>Phone<input name="phone" maxlength="40"></label>
-          <label>Age<input name="age" type="number" min="0" max="120" required></label>
-          <label>Gender<input name="gender" maxlength="50"></label>
-          <label>Languages<input name="languages" maxlength="150"></label>
-          <label>Work<input name="work" maxlength="120"></label>
-          <label>Freelance status<input name="freelance" maxlength="80"></label>
-          <label>Country<input name="country" maxlength="100"></label>
-          <label>Years of experience<input name="experienceYears" type="number" min="0" max="80" required></label>
-          <label>Project count<input name="projectCount" type="number" min="0" max="100000" required></label>
-          <label>Client count<input name="clientCount" type="number" min="0" max="100000" required></label>
-          <div class="wide form-actions">
-            <button class="button primary" type="submit">Save personal information</button>
-            <p class="notice form-notice" id="profile-status" role="status" aria-live="polite"></p>
-          </div>
-        </form>
-      </section>
+        <!-- Dashboard Overview -->
+        <section class="view-section active" data-panel="overview" aria-labelledby="view-title">
+          <div class="stats-grid">
+            <article class="stat-card">
+              <div class="stat-head">
+                <span class="stat-label">Total Projects</span>
+                <span class="stat-icon orange">P</span>
+              </div>
+              <strong class="stat-value" id="stat-projects">0</strong>
+              <p class="stat-sub" id="stat-projects-sub">0 MongoDB · 0 online URLs</p>
+            </article>
 
-      <section class="panel" aria-labelledby="skills-title">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">CAPABILITIES</p>
-            <h2 id="skills-title">Skills</h2>
-          </div>
-        </div>
-        <form class="form-grid compact-form" id="skill-form">
-          <input type="hidden" name="id">
-          <label>Skill name<input name="name" maxlength="60" required></label>
-          <label>Proficiency (%)<input name="percent" type="number" min="0" max="100" required></label>
-          <label>Display order<input name="order" type="number" min="0" max="10000" value="0" required></label>
-          <div class="form-actions">
-            <button class="button primary" type="submit" id="skill-save">Add skill</button>
-            <button class="button secondary" type="button" data-cancel="skill-form" hidden>Cancel edit</button>
-          </div>
-          <p class="notice wide form-notice" id="skill-status" role="status" aria-live="polite"></p>
-        </form>
-        <div class="item-list" id="skills-list"></div>
-      </section>
+            <article class="stat-card">
+              <div class="stat-head">
+                <span class="stat-label">Technical Skills</span>
+                <span class="stat-icon slate">S</span>
+              </div>
+              <strong class="stat-value" id="stat-skills">0</strong>
+              <p class="stat-sub" id="stat-skills-sub">Average proficiency: 0%</p>
+            </article>
 
-      <section class="panel" aria-labelledby="projects-title">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">SELECTED WORK</p>
-            <h2 id="projects-title">Projects</h2>
-          </div>
-        </div>
-        <form class="form-grid" id="project-form">
-          <input type="hidden" name="id">
-          <label>Project title<input name="title" maxlength="120" required></label>
-          <label>Technologies<input name="technologies" maxlength="300"></label>
-          <label class="wide">Description<textarea name="description" rows="2" maxlength="1000" required></textarea></label>
-          <label>Image path or HTTPS URL<input name="imageUrl" maxlength="500" placeholder="/images/project.png or https://..." required><span class="field-hint">Upload an image next to this field, or use /images/file.png or an https:// URL (not C:\...).</span></label>
-          <label>Upload screenshot (PNG, JPG, WebP)<input type="file" id="project-image-file" accept="image/png,image/jpeg,image/webp"><span class="field-hint">Resized and saved automatically for the live portfolio.</span></label>
-          <label>Live demo URL<input name="liveUrl" type="url" maxlength="500"></label>
-          <label>Source code URL<input name="sourceUrl" type="url" maxlength="500"></label>
-          <label>Display order<input name="order" type="number" min="0" max="10000" value="0" required></label>
-          <div class="wide form-actions">
-            <button class="button primary" type="submit" id="project-save">Add project</button>
-            <button class="button secondary" type="button" data-cancel="project-form" hidden>Cancel edit</button>
-            <p class="notice form-notice" id="project-status" role="status" aria-live="polite"></p>
-          </div>
-        </form>
-        <div class="item-list" id="projects-list"></div>
-      </section>
+            <article class="stat-card">
+              <div class="stat-head">
+                <span class="stat-label">Certifications</span>
+                <span class="stat-icon green">C</span>
+              </div>
+              <strong class="stat-value" id="stat-certs">0</strong>
+              <p class="stat-sub" id="stat-certs-sub">0 PDFs · 0 images</p>
+            </article>
 
-      <section class="panel" aria-labelledby="messages-title">
-        <div class="panel-heading">
-          <div>
-            <p class="eyebrow">INBOX</p>
-            <h2 id="messages-title">Contact messages</h2>
+            <article class="stat-card">
+              <div class="stat-head">
+                <span class="stat-label">Contact Messages</span>
+                <span class="stat-icon blue">M</span>
+              </div>
+              <strong class="stat-value" id="stat-messages">0</strong>
+              <p class="stat-sub" id="stat-messages-sub">0 unread</p>
+            </article>
           </div>
-          <button class="button secondary" type="button" id="refresh-messages">Refresh</button>
-        </div>
-        <div class="item-list" id="messages-list"></div>
-      </section>
-    </section>
-  </main>
+
+          <div class="overview-grid">
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">ANALYTICS</p>
+                  <h2>Top Skills Proficiency</h2>
+                </div>
+                <button class="button secondary" type="button" data-jump="skills">Manage skills</button>
+              </div>
+              <div class="chart-bars" id="overview-skills-chart"></div>
+            </section>
+
+            <section class="panel">
+              <div class="panel-heading">
+                <div>
+                  <p class="eyebrow">INBOX PREVIEW</p>
+                  <h2>Recent Messages</h2>
+                </div>
+                <button class="button secondary" type="button" data-jump="messages">Open inbox</button>
+              </div>
+              <div class="item-list compact-list" id="overview-recent-messages"></div>
+            </section>
+          </div>
+
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">PUBLIC METRICS</p>
+                <h2>Portfolio Highlights &amp; Media Storage</h2>
+              </div>
+              <button class="button secondary" type="button" data-jump="profile">Edit profile</button>
+            </div>
+            <div class="highlights-grid" id="overview-highlights"></div>
+          </section>
+        </section>
+
+        <!-- Profile Section -->
+        <section class="view-section" data-panel="profile" hidden aria-labelledby="profile-title">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">PORTFOLIO CONTENT</p>
+                <h2 id="profile-title">Personal information</h2>
+              </div>
+            </div>
+            <form class="form-grid" id="profile-form">
+              <label>Name<input name="name" maxlength="100" required></label>
+              <label>Professional title<input name="role" maxlength="120" required></label>
+              <label class="wide">About you<textarea name="bio" rows="3" maxlength="1200" required></textarea></label>
+              <label>Email<input name="email" type="email" maxlength="254" required></label>
+              <label>Phone<input name="phone" maxlength="40"></label>
+              <label>Age<input name="age" type="number" min="0" max="120" required></label>
+              <label>Gender<input name="gender" maxlength="50"></label>
+              <label>Languages<input name="languages" maxlength="150"></label>
+              <label>Work<input name="work" maxlength="120"></label>
+              <label>Freelance status<input name="freelance" maxlength="80"></label>
+              <label>Country<input name="country" maxlength="100"></label>
+              <label>Years of experience<input name="experienceYears" type="number" min="0" max="80" required></label>
+              <label>Project count<input name="projectCount" type="number" min="0" max="100000" required></label>
+              <label>Client count<input name="clientCount" type="number" min="0" max="100000" required></label>
+              <div class="wide form-actions">
+                <button class="button primary" type="submit">Save personal information</button>
+                <p class="notice form-notice" id="profile-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+          </section>
+        </section>
+
+        <!-- Skills Section -->
+        <section class="view-section" data-panel="skills" hidden aria-labelledby="skills-title">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">CAPABILITIES</p>
+                <h2 id="skills-title">Skills</h2>
+              </div>
+            </div>
+            <form class="form-grid compact-form" id="skill-form">
+              <input type="hidden" name="id">
+              <label>Skill name<input name="name" maxlength="60" required></label>
+              <label>Proficiency (%)<input name="percent" type="number" min="0" max="100" required></label>
+              <label>Display order<input name="order" type="number" min="0" max="10000" value="0" required></label>
+              <div class="form-actions">
+                <button class="button primary" type="submit" id="skill-save">Add skill</button>
+                <button class="button secondary" type="button" data-cancel="skill-form" hidden>Cancel edit</button>
+              </div>
+              <p class="notice wide form-notice" id="skill-status" role="status" aria-live="polite"></p>
+            </form>
+            <div class="item-list" id="skills-list"></div>
+          </section>
+        </section>
+
+        <!-- Projects Section -->
+        <section class="view-section" data-panel="projects" hidden aria-labelledby="projects-title">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">SELECTED WORK</p>
+                <h2 id="projects-title">Projects</h2>
+              </div>
+            </div>
+            <form class="form-grid" id="project-form">
+              <input type="hidden" name="id">
+              <label>Project title<input name="title" maxlength="120" required></label>
+              <label>Technologies<input name="technologies" maxlength="300" placeholder="React, Node.js, Express.js, MongoDB"></label>
+              <label class="wide">Description<textarea name="description" rows="3" maxlength="1000" required></textarea></label>
+
+              <div class="wide media-picker" id="project-media-picker">
+                <div class="media-picker-header">
+                  <div>
+                    <strong>Project Image</strong>
+                    <span class="field-hint">Upload an image from your computer to MongoDB or paste an online image URL.</span>
+                  </div>
+                  <div class="segmented" role="tablist" aria-label="Project image source">
+                    <button class="seg-btn active" type="button" data-media-mode="upload" data-target="project">Upload to MongoDB</button>
+                    <button class="seg-btn" type="button" data-media-mode="url" data-target="project">Online Image URL</button>
+                  </div>
+                </div>
+
+                <div class="media-picker-body">
+                  <div class="media-input-col">
+                    <div class="upload-box" id="project-upload-box">
+                      <label class="upload-dropzone" for="project-image-file">
+                        <strong>Choose image file (PNG, JPG, WebP)</strong>
+                        <span>Saved directly in MongoDB and served via /api/images/...</span>
+                      </label>
+                      <input type="file" id="project-image-file" accept="image/png,image/jpeg,image/webp">
+                    </div>
+
+                    <label>Image URL / Path
+                      <input name="imageUrl" maxlength="500" placeholder="https://... or /images/project.png" required>
+                      <span class="field-hint">Automatically filled when uploaded, or paste any online https:// image link.</span>
+                    </label>
+                  </div>
+
+                  <div class="media-preview-box" id="project-image-preview">
+                    <span class="preview-empty">No image selected</span>
+                  </div>
+                </div>
+              </div>
+
+              <label>Live demo URL<input name="liveUrl" type="url" maxlength="500" placeholder="https://..."></label>
+              <label>Source code URL<input name="sourceUrl" type="url" maxlength="500" placeholder="https://github.com/..."></label>
+              <label>Display order<input name="order" type="number" min="0" max="10000" value="0" required></label>
+              <div class="wide form-actions">
+                <button class="button primary" type="submit" id="project-save">Add project</button>
+                <button class="button secondary" type="button" data-cancel="project-form" hidden>Cancel edit</button>
+                <p class="notice form-notice" id="project-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+            <div class="item-list" id="projects-list"></div>
+          </section>
+        </section>
+
+        <!-- Certifications Section -->
+        <section class="view-section" data-panel="certifications" hidden aria-labelledby="certs-title">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">CREDENTIALS</p>
+                <h2 id="certs-title">Certifications</h2>
+              </div>
+            </div>
+            <form class="form-grid" id="cert-form">
+              <input type="hidden" name="id">
+              <label>Certificate title<input name="title" maxlength="140" placeholder="Full-Stack Web Development" required></label>
+              <label>Issuing organization<input name="issuer" maxlength="120" placeholder="Coursera / Werabe University" required></label>
+              <label>Issue date<input name="issueDate" maxlength="40" placeholder="Dec 2026"></label>
+              <label>Credential ID (optional)<input name="credentialId" maxlength="100" placeholder="CERT-12345"></label>
+
+              <div class="wide media-picker" id="cert-media-picker">
+                <div class="media-picker-header">
+                  <div>
+                    <strong>Certificate File (PDF or Image)</strong>
+                    <span class="field-hint">Upload a PDF document or certificate image to MongoDB, or provide an online link.</span>
+                  </div>
+                  <div class="segmented" role="tablist" aria-label="Certificate file source">
+                    <button class="seg-btn active" type="button" data-media-mode="upload" data-target="cert">Upload PDF / Image</button>
+                    <button class="seg-btn" type="button" data-media-mode="url" data-target="cert">Online File URL</button>
+                  </div>
+                </div>
+
+                <div class="media-picker-body">
+                  <div class="media-input-col">
+                    <div class="upload-box" id="cert-upload-box">
+                      <label class="upload-dropzone" for="cert-file-input">
+                        <strong>Choose PDF or Image (max 2.8 MB)</strong>
+                        <span>Supports PDF certificates, PNG, JPG, and WebP stored in MongoDB</span>
+                      </label>
+                      <input type="file" id="cert-file-input" accept="application/pdf,image/png,image/jpeg,image/webp">
+                    </div>
+
+                    <div class="inline-pair">
+                      <label>Certificate File URL
+                        <input name="fileUrl" maxlength="500" placeholder="/api/files/... or https://..." required>
+                      </label>
+                      <label>File Type
+                        <select name="fileType">
+                          <option value="pdf">PDF Document</option>
+                          <option value="image">Image</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+
+                  <div class="media-preview-box" id="cert-file-preview">
+                    <span class="preview-empty">No certificate selected</span>
+                  </div>
+                </div>
+              </div>
+
+              <label>Verification URL (optional)<input name="credentialUrl" type="url" maxlength="500" placeholder="https://..."></label>
+              <label>Display order<input name="order" type="number" min="0" max="10000" value="0" required></label>
+              <div class="wide form-actions">
+                <button class="button primary" type="submit" id="cert-save">Add certificate</button>
+                <button class="button secondary" type="button" data-cancel="cert-form" hidden>Cancel edit</button>
+                <p class="notice form-notice" id="cert-status" role="status" aria-live="polite"></p>
+              </div>
+            </form>
+            <div class="item-list" id="certs-list"></div>
+          </section>
+        </section>
+
+        <!-- Messages Section -->
+        <section class="view-section" data-panel="messages" hidden aria-labelledby="messages-title">
+          <section class="panel">
+            <div class="panel-heading">
+              <div>
+                <p class="eyebrow">INBOX</p>
+                <h2 id="messages-title">Contact messages</h2>
+              </div>
+              <div class="inbox-controls">
+                <div class="segmented" role="tablist" aria-label="Filter messages">
+                  <button class="seg-btn active" type="button" data-msg-filter="all">All</button>
+                  <button class="seg-btn" type="button" data-msg-filter="unread">Unread</button>
+                  <button class="seg-btn" type="button" data-msg-filter="read">Read</button>
+                </div>
+                <button class="button secondary" type="button" id="refresh-messages">Refresh</button>
+              </div>
+            </div>
+            <div class="item-list" id="messages-list"></div>
+          </section>
+        </section>
+      </main>
+    </div>
+  </div>
 </body>
 </html>

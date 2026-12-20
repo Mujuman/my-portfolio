@@ -82,12 +82,38 @@ const imageSchema = new Schema({
   size: { type: Number, required: true, min: 1, max: 1500000 }
 }, { timestamps: true, versionKey: false });
 
+const certificateFileSchema = new Schema({
+  _id: { type: String, required: true, match: /^[a-z0-9-]+$/ },
+  filename: { type: String, required: true, trim: true, maxlength: 160 },
+  contentType: {
+    type: String,
+    required: true,
+    enum: ["application/pdf", "image/png", "image/jpeg", "image/webp"]
+  },
+  data: { type: Buffer, required: true },
+  size: { type: Number, required: true, min: 1, max: 2800000 }
+}, { timestamps: true, versionKey: false });
+
+const certificationSchema = new Schema({
+  _id: { type: String, required: true, match: /^[a-z0-9]+(?:-[a-z0-9]+)*$/ },
+  title: { type: String, required: true, trim: true, maxlength: 140 },
+  issuer: { type: String, required: true, trim: true, maxlength: 120 },
+  issueDate: { type: String, trim: true, maxlength: 40, default: "" },
+  credentialId: { type: String, trim: true, maxlength: 100, default: "" },
+  credentialUrl: { type: String, trim: true, maxlength: 500, default: "" },
+  fileUrl: { type: String, required: true, trim: true, maxlength: 500 },
+  fileType: { type: String, required: true, enum: ["pdf", "image"] },
+  order: { type: Number, min: 0, max: 10000, default: 0 }
+}, { timestamps: true, versionKey: false });
+
 const profileModel = (name, schema) => mongoose.models[name] || mongoose.model(name, schema);
 
 export const Profile = profileModel("PortfolioProfile", profileSchema);
 export const Skill = profileModel("PortfolioSkill", skillSchema);
 export const Project = profileModel("PortfolioProject", projectSchema);
 export const ProjectImage = profileModel("PortfolioProjectImage", imageSchema);
+export const CertificateFile = profileModel("PortfolioCertificateFile", certificateFileSchema);
+export const Certification = profileModel("PortfolioCertification", certificationSchema);
 export const ContactMessage = profileModel("PortfolioContactMessage", messageSchema);
 export const AdminUser = profileModel("AdminUser", adminSchema);
 export const PortfolioState = profileModel("PortfolioState", new Schema({
