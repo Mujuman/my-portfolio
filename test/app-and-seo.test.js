@@ -154,21 +154,35 @@ test("frontend index.html meets technical SEO and structured data requirements",
   assert.equal(/mujahidhuseen75@gmail\.com/i.test(html), false, "Typo email should not exist");
 });
 
-test("robots.txt, sitemap.xml, webmanifest, and vercel configs are valid", () => {
+test("robots.txt, sitemap.xml, webmanifest, and vercel configs are valid and reference existing assets", () => {
   const robots = fs.readFileSync("frontend/robots.txt", "utf8");
   assert.match(robots, /User-agent:\s*\*/);
   assert.match(robots, /Sitemap:\s*https:\/\/mujahidh\.vercel\.app\/sitemap\.xml/);
 
+  const adminRobots = fs.readFileSync("admin/robots.txt", "utf8");
+  assert.match(adminRobots, /Disallow:\s*\//);
+
   const sitemap = fs.readFileSync("frontend/sitemap.xml", "utf8");
   assert.match(sitemap, /<loc>https:\/\/mujahidh\.vercel\.app\/<\/loc>/);
+  const imageMatches = [...sitemap.matchAll(/<image:loc>https:\/\/mujahidh\.vercel\.app(\/[^<]+)<\/image:loc>/g)];
+  assert.ok(imageMatches.length >= 10, "Expected portfolio images in sitemap.xml");
+  for (const [, imagePath] of imageMatches) {
+    const localPath = path.join("frontend", decodeURIComponent(imagePath).replace(/^\//, ""));
+    assert.ok(fs.existsSync(localPath), `Missing sitemap image asset: ${localPath}`);
+  }
 
   const manifest = JSON.parse(fs.readFileSync("frontend/site.webmanifest", "utf8"));
   assert.equal(manifest.start_url, "/");
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+  for (const icon of manifest.icons) {
+    const localIcon = path.join("frontend", icon.src.replace(/^\//, ""));
+    assert.ok(fs.existsSync(localIcon), `Missing manifest icon asset: ${localIcon}`);
+  }
 
   const adminVercel = JSON.parse(fs.readFileSync(path.join("admin", "vercel.json"), "utf8"));
   assert.equal(adminVercel.headers?.[0]?.headers?.[0]?.key, "X-Robots-Tag");
   assert.equal(adminVercel.headers?.[0]?.headers?.[0]?.value, "noindex, nofollow");
 
   const frontendVercel = JSON.parse(fs.readFileSync(path.join("frontend", "vercel.json"), "utf8"));
-  assert.ok(Array.isArray(frontendVercel.headers) && frontendVercel.headers.length >= 1);
+  assert.ok(Array.isArray(frontendVercel.headers) && frontendVercel.headers.length >= 4);
 });

@@ -3,7 +3,7 @@
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   <url>
     <loc>https://mujahidh.vercel.app/</loc>
-    <lastmod>2026-12-19</lastmod>
+    <lastmod>2026-12-20</lastmod>
     <changefreq>weekly</changefreq>
     <priority>1.0</priority>
     <image:image>
@@ -11,12 +11,40 @@
       <image:title>Mujahid Hussen — Full-Stack Web Developer Portfolio</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mujahidh.vercel.app/images/home.jpg</image:loc>
-      <image:title>Mujahid Hussen</image:title>
+      <image:loc>https://mujahidh.vercel.app/images/about.png</image:loc>
+      <image:title>Mujahid Hussen — Full-Stack Web Developer</image:title>
     </image:image>
     <image:image>
-      <image:loc>https://mujahidh.vercel.app/images/about.png</image:loc>
-      <image:title>Full-Stack Web Developer</image:title>
+      <image:loc>https://mujahidh.vercel.app/images/home.jpg</image:loc>
+      <image:title>Portrait of Mujahid Hussen</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/atc.png</image:loc>
+      <image:title>ATC (All Tutorial Collection) Learning Platform</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/nida-al-quran.png</image:loc>
+      <image:title>Nida-Al-Quran MERN Stack Web Application</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/online%20examination%20system.png</image:loc>
+      <image:title>Online Examination System Platform</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/e-commerc.png</image:loc>
+      <image:title>Full-Stack E-commerce Website</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/sms%20(2).png</image:loc>
+      <image:title>Student Management System</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/blog.png</image:loc>
+      <image:title>Responsive Blog Website</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://mujahidh.vercel.app/images/travel.png</image:loc>
+      <image:title>Travel Website Showcase</image:title>
     </image:image>
   </url>
 </urlset>

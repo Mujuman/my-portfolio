@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /api/admin/
+Disallow: /api/contact
 
 Sitemap: https://mujahidh.vercel.app/sitemap.xml

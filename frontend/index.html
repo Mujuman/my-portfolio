@@ -11,15 +11,18 @@
     <meta name="author" content="Mujahid Hussen">
     <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
     <meta name="googlebot" content="index, follow">
-    <meta name="theme-color" content="#f97316">
+    <meta name="theme-color" content="#f97316" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#141311" media="(prefers-color-scheme: dark)">
 
     <!-- Canonical & Language -->
     <link rel="canonical" href="https://mujahidh.vercel.app/">
     <link rel="alternate" hreflang="en" href="https://mujahidh.vercel.app/">
+    <link rel="sitemap" type="application/xml" title="Sitemap" href="https://mujahidh.vercel.app/sitemap.xml">
 
     <!-- Icons & Web Manifest -->
     <link rel="icon" type="image/png" sizes="192x192" href="/images/favicon.png">
-    <link rel="apple-touch-icon" href="/images/favicon.png">
+    <link rel="icon" type="image/png" sizes="512x512" href="/images/favicon-512.png">
+    <link rel="apple-touch-icon" sizes="192x192" href="/images/favicon.png">
     <link rel="manifest" href="/site.webmanifest">
 
     <!-- Open Graph / Social Media -->
@@ -117,6 +120,12 @@
             "https://www.linkedin.com/in/mujahid-hussen-a4546a435",
             "https://t.me/Muju_man_coding",
             "https://www.tiktok.com/@mujuman"
+          ],
+          "makesOffer": [
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Full-Stack Web Development" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Responsive Web Design" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Web Development Teaching" } },
+            { "@type": "Offer", "itemOffered": { "@type": "Service", "name": "Video Editing" } }
           ]
         },
         {
@@ -132,6 +141,7 @@
                 "applicationCategory": "EducationalApplication",
                 "operatingSystem": "Web",
                 "description": "A student support system for collecting and sharing learning resources built with HTML, CSS, JavaScript, Node.js, Express, and MySQL.",
+                "image": "https://mujahidh.vercel.app/images/atc.png",
                 "url": "https://atc-learning.vercel.app/admin/course-management.html",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -145,6 +155,7 @@
                 "applicationCategory": "WebApplication",
                 "operatingSystem": "Web",
                 "description": "An Islamic website built with the MERN stack (MongoDB, Express.js, React, Node.js).",
+                "image": "https://mujahidh.vercel.app/images/nida-al-quran.png",
                 "url": "https://nida-al-quran.vercel.app/",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -158,6 +169,7 @@
                 "applicationCategory": "EducationalApplication",
                 "operatingSystem": "Web",
                 "description": "An online examination platform for managing tests and results using HTML, CSS, JavaScript, PHP, and MySQL.",
+                "image": "https://mujahidh.vercel.app/images/online%20examination%20system.png",
                 "url": "https://online-exam-systems.free.nf/",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -171,6 +183,7 @@
                 "applicationCategory": "ShoppingApplication",
                 "operatingSystem": "Web",
                 "description": "A full-stack online shopping experience.",
+                "image": "https://mujahidh.vercel.app/images/e-commerc.png",
                 "url": "https://e-comerce-seven-tawny.vercel.app/",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -184,6 +197,7 @@
                 "applicationCategory": "EducationalApplication",
                 "operatingSystem": "Web",
                 "description": "A web application for managing student records.",
+                "image": "https://mujahidh.vercel.app/images/sms%20(2).png",
                 "url": "https://student-management-system-blush-pi.vercel.app/",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -195,6 +209,7 @@
                 "@type": "WebSite",
                 "name": "Blog Website",
                 "description": "A responsive blog website for publishing articles.",
+                "image": "https://mujahidh.vercel.app/images/blog.png",
                 "url": "https://mujahids-blog.vercel.app/",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -206,6 +221,7 @@
                 "@type": "WebSite",
                 "name": "Travel Website",
                 "description": "A travel website showcasing destinations and experiences.",
+                "image": "https://mujahidh.vercel.app/images/travel.png",
                 "url": "https://travel-muju.vercel.app/",
                 "author": { "@id": "https://mujahidh.vercel.app/#person" }
               }
@@ -585,7 +601,7 @@
     <p id="project-status" role="status" aria-live="polite" hidden></p>
     <div class="container" id="project-list">
       <article class="pro-card">
-        <img class="pro-img" src="/images/atc.png" alt="ATC (All Tutorial Collection) student learning resource platform" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/atc.png" alt="ATC (All Tutorial Collection) student learning resource platform" width="1902" height="828" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>ATC (All Tutorial Collection)</h3>
           <p>A student support system for collecting and sharing learning resources. <span class="tech">HTML, CSS, JavaScript, Node.js, Express, MySQL</span></p>
@@ -596,7 +612,7 @@
         </div>
       </article>
       <article class="pro-card">
-        <img class="pro-img" src="/images/nida-al-quran.png" alt="Nida-Al-Quran Islamic web application" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/nida-al-quran.png" alt="Nida-Al-Quran Islamic web application" width="1873" height="856" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>Nida-Al-Quran</h3>
           <p>An Islamic website built with the MERN stack. <span class="tech">MongoDB, Express.js, React, Node.js</span></p>
@@ -607,7 +623,7 @@
         </div>
       </article>
       <article class="pro-card">
-        <img class="pro-img" src="/images/online%20examination%20system.png" alt="Online Examination System web application" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/online%20examination%20system.png" alt="Online Examination System web application" width="1915" height="853" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>Online Examination System</h3>
           <p>An online examination platform for managing tests and results. <span class="tech">HTML, CSS, JavaScript, PHP, MySQL</span></p>
@@ -618,7 +634,7 @@
         </div>
       </article>
       <article class="pro-card">
-        <img class="pro-img" src="/images/e-commerc.png" alt="Full-stack E-commerce Website" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/e-commerc.png" alt="Full-stack E-commerce Website" width="1024" height="828" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>E-commerce Website</h3>
           <p>A full-stack online shopping experience. <span class="tech">Full-stack web development</span></p>
@@ -629,7 +645,7 @@
         </div>
       </article>
       <article class="pro-card">
-        <img class="pro-img" src="/images/sms%20(2).png" alt="Student Management System web interface" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/sms%20(2).png" alt="Student Management System web interface" width="1024" height="730" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>Student Management System</h3>
           <p>A web application for managing student records. <span class="tech">HTML, CSS, JavaScript</span></p>
@@ -640,7 +656,7 @@
         </div>
       </article>
       <article class="pro-card">
-        <img class="pro-img" src="/images/blog.png" alt="Responsive Blog Website" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/blog.png" alt="Responsive Blog Website" width="1024" height="822" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>Blog Website</h3>
           <p>A responsive blog website for publishing articles. <span class="tech">HTML, CSS, JavaScript</span></p>
@@ -651,7 +667,7 @@
         </div>
       </article>
       <article class="pro-card">
-        <img class="pro-img" src="/images/travel.png" alt="Travel Website showcasing destinations" loading="lazy" decoding="async">
+        <img class="pro-img" src="/images/travel.png" alt="Travel Website showcasing destinations" width="1024" height="909" loading="lazy" decoding="async">
         <div class="pro-link">
           <h3>Travel Website</h3>
           <p>A travel website showcasing destinations and experiences. <span class="tech">HTML, CSS, JavaScript</span></p>
