@@ -114,6 +114,70 @@ function renderProjects(projects) {
   });
 }
 
+function renderCertifications(certifications = []) {
+  const list = document.getElementById("certifications-list");
+  if (!list) {
+    return;
+  }
+  list.replaceChildren();
+  if (!certifications.length) {
+    list.append(makeElement("p", "cert-empty", "Verified certificates will appear here once added."));
+    return;
+  }
+
+  certifications.forEach((cert) => {
+    const card = makeElement("article", "cert-card");
+    const media = makeElement("div", "cert-media");
+    if (cert.fileType === "image") {
+      const image = makeElement("img");
+      image.src = cert.fileUrl;
+      image.alt = `${cert.title} certificate`;
+      image.loading = "lazy";
+      image.decoding = "async";
+      media.append(image);
+    } else {
+      const tile = makeElement("div", "cert-pdf-tile");
+      const icon = makeElement("i", "fa-solid fa-file-pdf");
+      icon.setAttribute("aria-hidden", "true");
+      tile.append(icon, makeElement("span", "", "PDF CERTIFICATE"));
+      media.append(tile);
+    }
+
+    const body = makeElement("div", "cert-body");
+    body.append(
+      makeElement("h3", "", cert.title),
+      makeElement("p", "cert-issuer", cert.issuer)
+    );
+    const metaText = [cert.issueDate, cert.credentialId ? `ID: ${cert.credentialId}` : ""].filter(Boolean).join(" · ");
+    if (metaText) {
+      body.append(makeElement("p", "cert-meta", metaText));
+    }
+
+    const actions = makeElement("div", "cert-actions");
+    const viewLink = makeElement("a", "cert-btn");
+    viewLink.href = cert.fileUrl;
+    viewLink.target = "_blank";
+    viewLink.rel = "noopener noreferrer";
+    const viewIcon = makeElement("i", cert.fileType === "pdf" ? "fa-solid fa-file-pdf" : "fa-solid fa-image");
+    viewIcon.setAttribute("aria-hidden", "true");
+    viewLink.append(viewIcon, document.createTextNode(cert.fileType === "pdf" ? " View PDF" : " View Certificate"));
+    actions.append(viewLink);
+
+    if (cert.credentialUrl) {
+      const verifyLink = makeElement("a", "cert-btn secondary");
+      verifyLink.href = cert.credentialUrl;
+      verifyLink.target = "_blank";
+      verifyLink.rel = "noopener noreferrer";
+      verifyLink.textContent = "Verify";
+      actions.append(verifyLink);
+    }
+
+    body.append(actions);
+    card.append(media, body);
+    list.append(card);
+  });
+}
+
 function renderProfile(profile) {
   document.querySelectorAll("[data-profile]").forEach((element) => {
     const key = element.dataset.profile;
@@ -138,6 +202,7 @@ async function loadPortfolio() {
   renderProfile(portfolio.profile);
   renderSkills(portfolio.skills);
   renderProjects(portfolio.projects);
+  renderCertifications(portfolio.certifications || []);
   projectStatus.hidden = true;
 }
 
@@ -145,6 +210,10 @@ loadPortfolio().catch((error) => {
   const projectStatus = document.getElementById("project-status");
   projectStatus.textContent = "Live project updates are unavailable. Showing the saved project list.";
   projectStatus.hidden = false;
+  const certList = document.getElementById("certifications-list");
+  if (certList) {
+    certList.replaceChildren(makeElement("p", "cert-empty", "Live certifications are temporarily unavailable."));
+  }
   console.warn("Portfolio content could not be refreshed from the server.", error);
 });
 

@@ -3,7 +3,8 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 import app from "../server/app.js";
-import { ProjectImage } from "../server/models.js";
+import { CertificateFile, Certification, ProjectImage } from "../server/models.js";
+import { matchesFileMagicBytes } from "../server/security.js";
 
 function collectRoutes(expressApp) {
   const routes = [];
@@ -40,10 +41,16 @@ test("server exposes all required admin CRUD endpoints", () => {
     ["DELETE", "/admin/skills/:id"],
     ["POST", "/admin/images"],
     ["GET", "/api/images/:id"],
+    ["POST", "/admin/files"],
+    ["GET", "/api/files/:id"],
     ["GET", "/admin/projects/:id"],
     ["POST", "/admin/projects"],
     ["PUT", "/admin/projects/:id"],
     ["DELETE", "/admin/projects/:id"],
+    ["GET", "/admin/certifications/:id"],
+    ["POST", "/admin/certifications"],
+    ["PUT", "/admin/certifications/:id"],
+    ["DELETE", "/admin/certifications/:id"],
     ["GET", "/admin/messages"],
     ["PATCH", "/admin/messages/:id"],
     ["DELETE", "/admin/messages/:id"]
@@ -82,6 +89,56 @@ test("ProjectImage model validates image metadata and rejects unsafe types or si
     }).validate(),
     { name: "ValidationError" }
   );
+});
+
+test("CertificateFile, Certification models, and magic-byte validation enforce safe types", async () => {
+  await assert.doesNotReject(
+    new CertificateFile({
+      _id: "cert-123abc",
+      filename: "aws-cert.pdf",
+      contentType: "application/pdf",
+      data: Buffer.from("%PDF-1.4"),
+      size: 8
+    }).validate()
+  );
+  await assert.rejects(
+    new CertificateFile({
+      _id: "cert-123abc",
+      filename: "script.html",
+      contentType: "text/html",
+      data: Buffer.from("<script/>"),
+      size: 9
+    }).validate(),
+    { name: "ValidationError" }
+  );
+  await assert.doesNotReject(
+    new Certification({
+      _id: "fullstack-cert",
+      title: "Full-Stack Developer",
+      issuer: "Werabe University",
+      fileUrl: "/api/files/cert-123abc",
+      fileType: "pdf"
+    }).validate()
+  );
+
+  assert.equal(matchesFileMagicBytes(Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]), "image/png"), true);
+  assert.equal(matchesFileMagicBytes(Buffer.from("%PDF-1.7"), "application/pdf"), true);
+  assert.equal(matchesFileMagicBytes(Buffer.from("<svg/>"), "application/pdf"), false);
+  assert.equal(matchesFileMagicBytes(Buffer.from("not-a-jpg"), "image/jpeg"), false);
+});
+
+test("frontend renders Certifications section and admin includes sidebar, stats, and media pickers", () => {
+  const frontendHtml = fs.readFileSync("frontend/index.html", "utf8");
+  assert.match(frontendHtml, /id="certification"/);
+  assert.match(frontendHtml, /id="certifications-list"/);
+  assert.match(frontendHtml, /href="#certification"/);
+
+  const adminHtml = fs.readFileSync("admin/index.html", "utf8");
+  assert.match(adminHtml, /class="sidebar"/);
+  assert.match(adminHtml, /id="stat-projects"/);
+  assert.match(adminHtml, /id="stat-certs"/);
+  assert.match(adminHtml, /id="cert-form"/);
+  assert.match(adminHtml, /id="cert-file-input"/);
 });
 
 test("server uses a single Vercel API entrypoint without conflicting catch-all files", () => {
