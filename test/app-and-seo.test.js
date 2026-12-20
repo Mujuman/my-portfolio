@@ -132,6 +132,9 @@ test("frontend renders Certifications section and admin includes sidebar, stats,
   assert.match(frontendHtml, /id="certification"/);
   assert.match(frontendHtml, /id="certifications-list"/);
   assert.match(frontendHtml, /href="#certification"/);
+  assert.equal((frontendHtml.match(/id="cert-modal"/g) || []).length, 1);
+  assert.ok(fs.existsSync("frontend/vendor/pdfjs/pdf.min.js"));
+  assert.ok(fs.existsSync("frontend/vendor/pdfjs/pdf.worker.min.js"));
 
   const adminHtml = fs.readFileSync("admin/index.html", "utf8");
   assert.match(adminHtml, /class="sidebar"/);
