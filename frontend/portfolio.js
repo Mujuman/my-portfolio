@@ -192,18 +192,31 @@ function renderProfile(profile) {
 
 async function loadPortfolio() {
   const projectStatus = document.getElementById("project-status");
-  const response = await fetch(`${apiBase}/portfolio`, {
-    headers: { Accept: "application/json" }
-  });
-  if (!response.ok) {
-    throw new Error(`Portfolio API returned HTTP ${response.status}.`);
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch(`${apiBase}/portfolio`, {
+      headers: { Accept: "application/json" },
+      signal: controller.signal
+    });
+    if (!response.ok) {
+      throw new Error(`Portfolio API returned HTTP ${response.status}.`);
+    }
+    const portfolio = await response.json();
+    if (portfolio.profile) {
+      renderProfile(portfolio.profile);
+    }
+    if (Array.isArray(portfolio.skills)) {
+      renderSkills(portfolio.skills);
+    }
+    if (Array.isArray(portfolio.projects)) {
+      renderProjects(portfolio.projects);
+    }
+    renderCertifications(Array.isArray(portfolio.certifications) ? portfolio.certifications : []);
+    projectStatus.hidden = true;
+  } finally {
+    clearTimeout(timer);
   }
-  const portfolio = await response.json();
-  renderProfile(portfolio.profile);
-  renderSkills(portfolio.skills);
-  renderProjects(portfolio.projects);
-  renderCertifications(portfolio.certifications || []);
-  projectStatus.hidden = true;
 }
 
 loadPortfolio().catch((error) => {

@@ -346,11 +346,20 @@ header {
 }
 
 .heading {
+    align-items: center;
     color: var(--text);
     display: flex;
+    flex-direction: column;
     justify-content: center;
     margin-bottom: 44px;
     text-align: center;
+}
+
+.section-subtitle {
+    color: var(--text-muted);
+    font-size: 15px;
+    margin: 14px 0 0;
+    max-width: 52ch;
 }
 
 .heading h1,
