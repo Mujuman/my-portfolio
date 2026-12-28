@@ -1,0 +1,36 @@
+# Mujahid Hussen — Official Portfolio
+
+> Full-Stack Web Developer from Ethiopia | Information Systems Student at Werabe University (Werabe, Silte Zone, Central Ethiopia).
+
+- **Official Portfolio**: https://mujahidh.vercel.app/
+- **GitHub**: https://github.com/Mujuman
+- **LinkedIn**: https://www.linkedin.com/in/mujahid-hussen-a4546a435
+- **Telegram**: https://t.me/Muju_man_coding
+- **TikTok**: https://www.tiktok.com/@mujuman
+- **Email**: mujahidhussen75@gmail.com
+
+## About
+Mujahid Hussen (also known as Mujuman) is a Full-Stack Web Developer and Information Systems student at Werabe University in Werabe, Silte Zone, Central Ethiopia. He specializes in building responsive, secure, database-driven websites, REST APIs, management systems, educational platforms, and ERP web applications.
+
+## Core Technologies & Skills
+- **Frontend**: HTML5, CSS3, Bootstrap 5, Tailwind CSS, JavaScript (ES6+), React.js (Hooks, Components, Router)
+- **Backend & APIs**: Node.js, Express.js, PHP, Python, REST API Development, Authentication & Role-Based Access Control
+- **Databases**: MongoDB (NoSQL), MySQL (SQL), Database Design & Normalization
+- **Other Languages & Tools**: Java, C++, Git, GitHub, Vercel Deployment, Website Debugging & Performance Optimization
+
+## Featured Projects
+- **Digital Whistleblowing & Case Management System**: A digital whistleblowing and case-management platform built with React, Node.js, Express.js, and MySQL (https://dwbs-ramis-bank.vercel.app/ | https://github.com/Mujuman/DWBS-Ramis-bank).
+- **ATC (All Tutorial Collection)**: Student learning resource platform built with HTML, CSS, JavaScript, Node.js, Express, and MySQL (https://atc-learning.vercel.app/admin/course-management.html | https://github.com/Mujuman/atc-learning).
+- **Nida-Al-Quran**: Islamic web application built with the MERN stack — MongoDB, Express.js, React, Node.js (https://nida-al-quran.vercel.app/ | https://github.com/Mujuman/Nida-al-Quran).
+- **Online Examination System**: Online test and result management platform built with HTML, CSS, JavaScript, PHP, and MySQL (https://online-exam-systems.free.nf/ | https://github.com/Mujuman/Online-examination-system).
+- **E-commerce Website**: Full-stack online shopping web application (https://e-comerce-seven-tawny.vercel.app/ | https://github.com/Mujuman/e-comerce).
+- **Student Management System**: Web application for managing student records (https://student-management-system-blush-pi.vercel.app/ | https://github.com/Mujuman/student-management-system).
+- **Blog Website**: Responsive blog website for publishing articles (https://mujahids-blog.vercel.app/ | https://github.com/Mujuman/blog).
+- **Travel Website**: Travel showcase web application (https://travel-muju.vercel.app/ | https://github.com/Mujuman/travel).
+
+## Services
+- Full-Stack Web Development & Backend API Integration
+- Responsive Web Design & UI/UX Development
+- Website Debugging, Troubleshooting, Security & Deployment
+- Web Development Training & Programming Teaching
+- Video Editing & Digital Content Creation

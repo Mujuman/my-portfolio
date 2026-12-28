@@ -221,6 +221,12 @@ test("robots.txt, sitemap.xml, webmanifest, and vercel configs are valid and ref
   assert.match(robots, /User-agent:\s*\*/);
   assert.match(robots, /Sitemap:\s*https:\/\/mujahidh\.vercel\.app\/sitemap\.xml/);
 
+  const llms = fs.readFileSync("frontend/llms.txt", "utf8");
+  assert.match(llms, /Mujahid Hussen/);
+  assert.match(llms, /Werabe University/);
+  assert.match(llms, /Information Systems/);
+  assert.match(llms, /https:\/\/mujahidh\.vercel\.app\//);
+
   const adminRobots = fs.readFileSync("admin/robots.txt", "utf8");
   assert.match(adminRobots, /Disallow:\s*\//);
 

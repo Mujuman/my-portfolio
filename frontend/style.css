@@ -411,6 +411,10 @@ header {
     line-height: 1.8;
 }
 
+.des .about-focus {
+    margin-top: 10px;
+}
+
 .about-info {
     display: grid;
     gap: 10px 24px;
