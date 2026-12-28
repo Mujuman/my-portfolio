@@ -130,7 +130,9 @@ test("CertificateFile, Certification models, and magic-byte validation enforce s
 test("frontend renders Certifications section and admin includes sidebar, stats, and media pickers", () => {
   const frontendHtml = fs.readFileSync("frontend/index.html", "utf8");
   assert.match(frontendHtml, /id="certification"/);
+  assert.match(frontendHtml, /id="cert-marquee"/);
   assert.match(frontendHtml, /id="certifications-list"/);
+  assert.match(frontendHtml, /id="cert-marquee-toggle"/);
   assert.match(frontendHtml, /href="#certification"/);
   assert.equal((frontendHtml.match(/id="cert-modal"/g) || []).length, 1);
   assert.ok(fs.existsSync("frontend/vendor/pdfjs/pdf.min.js"));

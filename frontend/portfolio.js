@@ -265,6 +265,109 @@ async function openCertModal(cert) {
   }
 }
 
+const certMarquee = document.getElementById("cert-marquee");
+const certMarqueeControls = document.getElementById("cert-marquee-controls");
+const certMarqueeToggle = document.getElementById("cert-marquee-toggle");
+
+if (certMarquee && certMarqueeToggle) {
+  certMarqueeToggle.addEventListener("click", () => {
+    const paused = certMarquee.classList.toggle("is-paused");
+    certMarqueeToggle.setAttribute("aria-pressed", String(paused));
+    const icon = certMarqueeToggle.querySelector("i");
+    const label = certMarqueeToggle.querySelector("span");
+    if (icon) {
+      icon.className = paused ? "fa-solid fa-play" : "fa-solid fa-pause";
+    }
+    if (label) {
+      label.textContent = paused ? "Resume scroll" : "Pause scroll";
+    }
+  });
+}
+
+function buildCertificateCard(cert, isDuplicate = false) {
+  const card = makeElement("article", "cert-card");
+  if (isDuplicate) {
+    card.setAttribute("aria-hidden", "true");
+  }
+  const media = makeElement("div", cert.fileType === "pdf" ? "cert-media is-pdf" : "cert-media");
+  if (cert.fileType === "image") {
+    const image = makeElement("img");
+    image.src = cert.fileUrl;
+    image.alt = isDuplicate ? "" : `${cert.title} certificate`;
+    image.loading = "lazy";
+    image.decoding = "async";
+    image.style.cursor = "pointer";
+    image.addEventListener("click", () => openCertModal(cert));
+    media.append(image);
+  } else {
+    const canvas = makeElement("canvas", "cert-pdf-canvas");
+    if (!isDuplicate) {
+      canvas.setAttribute("aria-label", `${cert.title} PDF preview`);
+    }
+    const loading = makeElement("div", "cert-pdf-loading");
+    const loadingIcon = makeElement("i", "fa-solid fa-file-pdf");
+    loadingIcon.setAttribute("aria-hidden", "true");
+    loading.append(loadingIcon, makeElement("span", "", "Loading preview…"));
+    const pill = makeElement("span", "cert-pdf-pill", "PDF");
+
+    media.append(canvas, loading, pill);
+    media.addEventListener("click", () => openCertModal(cert));
+    renderPdfThumbnail(cert.fileUrl, canvas, loading, media);
+  }
+
+  const body = makeElement("div", "cert-body");
+  body.append(
+    makeElement("h3", "", cert.title),
+    makeElement("p", "cert-issuer", cert.issuer)
+  );
+  const metaText = [cert.issueDate, cert.credentialId ? `ID: ${cert.credentialId}` : ""].filter(Boolean).join(" · ");
+  if (metaText) {
+    body.append(makeElement("p", "cert-meta", metaText));
+  }
+
+  const actions = makeElement("div", "cert-actions");
+  const viewBtn = makeElement("button", "cert-btn");
+  viewBtn.type = "button";
+  if (isDuplicate) {
+    viewBtn.tabIndex = -1;
+  }
+  const viewIcon = makeElement("i", cert.fileType === "pdf" ? "fa-solid fa-file-pdf" : "fa-solid fa-image");
+  viewIcon.setAttribute("aria-hidden", "true");
+  viewBtn.append(viewIcon, document.createTextNode(cert.fileType === "pdf" ? " View PDF" : " View Certificate"));
+  viewBtn.addEventListener("click", () => openCertModal(cert));
+  actions.append(viewBtn);
+
+  if (cert.credentialUrl) {
+    const verifyLink = makeElement("a", "cert-btn secondary");
+    verifyLink.href = cert.credentialUrl;
+    verifyLink.target = "_blank";
+    verifyLink.rel = "noopener noreferrer";
+    if (isDuplicate) {
+      verifyLink.tabIndex = -1;
+    }
+    verifyLink.textContent = "Verify";
+    actions.append(verifyLink);
+  }
+
+  body.append(actions);
+  card.append(media, body);
+  return card;
+}
+
+function createCertificationGroup(certifications, repeats, isDuplicateGroup = false) {
+  const group = makeElement("div", "cert-group");
+  if (isDuplicateGroup) {
+    group.setAttribute("aria-hidden", "true");
+  }
+  for (let repeat = 0; repeat < repeats; repeat += 1) {
+    const markDuplicate = isDuplicateGroup || repeat > 0;
+    certifications.forEach((cert) => {
+      group.append(buildCertificateCard(cert, markDuplicate));
+    });
+  }
+  return group;
+}
+
 function renderCertifications(certifications = []) {
   const list = document.getElementById("certifications-list");
   if (!list) {
@@ -272,68 +375,27 @@ function renderCertifications(certifications = []) {
   }
   list.replaceChildren();
   if (!certifications.length) {
+    list.classList.add("is-static");
+    if (certMarqueeControls) {
+      certMarqueeControls.hidden = true;
+    }
     list.append(makeElement("p", "cert-empty", "Verified certificates will appear here once added."));
     return;
   }
 
-  certifications.forEach((cert) => {
-    const card = makeElement("article", "cert-card");
-    const media = makeElement("div", cert.fileType === "pdf" ? "cert-media is-pdf" : "cert-media");
-    if (cert.fileType === "image") {
-      const image = makeElement("img");
-      image.src = cert.fileUrl;
-      image.alt = `${cert.title} certificate`;
-      image.loading = "lazy";
-      image.decoding = "async";
-      image.style.cursor = "pointer";
-      image.addEventListener("click", () => openCertModal(cert));
-      media.append(image);
-    } else {
-      const canvas = makeElement("canvas", "cert-pdf-canvas");
-      canvas.setAttribute("aria-label", `${cert.title} PDF preview`);
-      const loading = makeElement("div", "cert-pdf-loading");
-      const loadingIcon = makeElement("i", "fa-solid fa-file-pdf");
-      loadingIcon.setAttribute("aria-hidden", "true");
-      loading.append(loadingIcon, makeElement("span", "", "Loading preview…"));
-      const pill = makeElement("span", "cert-pdf-pill", "PDF");
+  list.classList.remove("is-static");
+  if (certMarqueeControls) {
+    certMarqueeControls.hidden = false;
+  }
 
-      media.append(canvas, loading, pill);
-      media.addEventListener("click", () => openCertModal(cert));
-      renderPdfThumbnail(cert.fileUrl, canvas, loading, media);
-    }
+  const repeatsPerGroup = Math.max(1, Math.ceil(5 / certifications.length));
+  const cardsPerGroup = certifications.length * repeatsPerGroup;
+  list.style.setProperty("--cert-duration", `${Math.max(24, cardsPerGroup * 6)}s`);
 
-    const body = makeElement("div", "cert-body");
-    body.append(
-      makeElement("h3", "", cert.title),
-      makeElement("p", "cert-issuer", cert.issuer)
-    );
-    const metaText = [cert.issueDate, cert.credentialId ? `ID: ${cert.credentialId}` : ""].filter(Boolean).join(" · ");
-    if (metaText) {
-      body.append(makeElement("p", "cert-meta", metaText));
-    }
-
-    const actions = makeElement("div", "cert-actions");
-    const viewBtn = makeElement("button", "cert-btn");
-    viewBtn.type = "button";
-    const viewIcon = makeElement("i", cert.fileType === "pdf" ? "fa-solid fa-file-pdf" : "fa-solid fa-image");
-    viewIcon.setAttribute("aria-hidden", "true");
-    viewBtn.append(viewIcon, document.createTextNode(cert.fileType === "pdf" ? " View PDF" : " View Certificate"));
-    viewBtn.addEventListener("click", () => openCertModal(cert));
-    actions.append(viewBtn);
-
-    if (cert.credentialUrl) {
-      const verifyLink = makeElement("a", "cert-btn secondary");
-      verifyLink.href = cert.credentialUrl;
-      verifyLink.target = "_blank";
-      verifyLink.rel = "noopener noreferrer";
-      verifyLink.textContent = "Verify";
-      actions.append(verifyLink);
-    }
-
-    body.append(actions);
-    card.append(media, body);
-    list.append(card);
-  });
+  list.append(
+    createCertificationGroup(certifications, repeatsPerGroup, false),
+    createCertificationGroup(certifications, repeatsPerGroup, true)
+  );
 }
 
 function renderProfile(profile) {
@@ -384,6 +446,10 @@ loadPortfolio().catch((error) => {
   projectStatus.hidden = false;
   const certList = document.getElementById("certifications-list");
   if (certList) {
+    certList.classList.add("is-static");
+    if (certMarqueeControls) {
+      certMarqueeControls.hidden = true;
+    }
     certList.replaceChildren(makeElement("p", "cert-empty", "Live certifications are temporarily unavailable."));
   }
   console.warn("Portfolio content could not be refreshed from the server.", error);

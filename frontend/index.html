@@ -257,7 +257,7 @@
     <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
     <link rel="stylesheet" href="css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=20261220e">
+    <link rel="stylesheet" href="style.css?v=20261228">
 </head>
 <body>
 <!-- Header Section -->
@@ -742,9 +742,17 @@
       <h2 id="certification-heading">Certifications <span class="line"></span></h2>
       <p class="section-subtitle">Verified credentials, courses, and technical achievements.</p>
     </div>
-    <div class="cert-grid" id="certifications-list">
+  </div>
+  <div class="cert-marquee" id="cert-marquee" aria-label="Certifications carousel">
+    <div class="cert-track is-static" id="certifications-list">
       <p class="cert-empty">Loading certifications…</p>
     </div>
+  </div>
+  <div class="cert-marquee-controls" id="cert-marquee-controls" hidden>
+    <button class="cert-pause-btn" id="cert-marquee-toggle" type="button" aria-pressed="false">
+      <i class="fa-solid fa-pause" aria-hidden="true"></i>
+      <span>Pause scroll</span>
+    </button>
   </div>
 </section>
 
@@ -927,6 +935,6 @@
   AOS.init({ once: true, duration: 700 });
 </script>
 <script src="/vendor/pdfjs/pdf.min.js" defer></script>
-<script src="/portfolio.js?v=20261220e" defer></script>
+<script src="/portfolio.js?v=20261228" defer></script>
 </body>
 </html>
